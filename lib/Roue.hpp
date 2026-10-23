@@ -7,18 +7,16 @@
 #pragma once
 #include <avr/io.h>
 
-enum class Direction { FORWARD, RIGHT, BACKWARD, LEFT, NONE };
+enum class Direction { FORWARD, RIGHT, BACKWARD, LEFT, STOP };
 
 class Roue {
 private:
-    const int speed;
     volatile uint8_t *registerAddress;
     volatile uint8_t *port;
     int firstPin;
     int secondPin;
-    Direction direction;
 public:
-    Roue(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin, int secondPin, int speed);
+    Roue(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin, int secondPin);
     void setDirection(Direction direction);
     void setSpeed(int speed);
 };
