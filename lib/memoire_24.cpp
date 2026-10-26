@@ -25,7 +25,7 @@
 /*                                                                            */
 /******************************************************************************/
 
-#include "memoire_24.h"
+#include "memoire_24.hpp"
 
 #ifndef F_CPU
 /* fournir un avertissement mais non une erreur */
