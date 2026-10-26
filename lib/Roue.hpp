@@ -1,7 +1,8 @@
 /*
  * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
  * Date : 2026-10-23
- * Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H. */
+ * Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H. 
+ * */
 
 #pragma once
 #include <avr/io.h>
