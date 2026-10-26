@@ -10,7 +10,7 @@
 #include <avr/io.h>
 #include <stdlib.h>
 
-#define F_CPU 8000000UL
+
 #define BAUD_RATE 2400UL
 
 void UART::initialize() {
