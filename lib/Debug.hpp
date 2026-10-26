@@ -2,14 +2,7 @@
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-26
  * Description : Messages de débogage par UART, envoyés seulement avec « make debug » (-DDEBUG).
- *               Sans DEBUG, les macros deviennent du code mort retiré par le compilateur.
- *
- * Exemple :
- *   DEBUG_INIT();
- *   DEBUG_PRINT("Capteur : ");
- *   DEBUG_PRINT(valeur);
- *   DEBUG_PRINT("\n");
- */
+ *               Sans DEBUG, les macros deviennent du code mort retiré par le compilateur. */
 
 #pragma once
 #include <stdint.h>

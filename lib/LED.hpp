@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Contrôle de la DEL bicolore (rouge/verte) de la carte mère. */
 

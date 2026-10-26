@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Attentes bloquantes en millisecondes avec la minuterie 2. */
 
@@ -10,7 +10,7 @@ namespace {
   constexpr uint8_t TICKS_PER_MS_MINUS_ONE = 124;
 }
 
-void Delay::delay_ms(uint16_t durationMs)
+void Delay::wait(uint16_t durationMs)
 {
   // TCCR2A : mode CTC (WGM21), TCNT2 revient à 0 quand il atteint OCR2A
   TCCR2A = (1 << WGM21);

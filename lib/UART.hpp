@@ -1,10 +1,9 @@
 
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-26
  * Description : Communication UART permettant d'envoyer
- * du texte et des nombres vers un ordinateur.
- */
+ *               du texte et des nombres vers un ordinateur. */
 
 #pragma once
 

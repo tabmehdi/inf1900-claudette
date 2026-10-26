@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Contrôle de la DEL bicolore (rouge/verte) de la carte mère. */
 
@@ -15,7 +15,6 @@ LED::LED(volatile uint8_t *ddr, volatile uint8_t *port, uint8_t greenPin, uint8_
 
 void LED::setColor(Color color, uint16_t durationMs)
 {
-  Delay delay;
 
   switch (color) {
     case Color::NONE:
@@ -36,15 +35,15 @@ void LED::setColor(Color color, uint16_t durationMs)
     case Color::AMBER:
       *port |= (1 << greenPin);
       *port &= ~(1 << redPin);
-      delay.delay_ms(AMBER_DELAY_MS);
+      Delay::wait(AMBER_DELAY_MS);
       *port |= (1 << redPin);
       *port &= ~(1 << greenPin);
-      delay.delay_ms(AMBER_DELAY_MS);
+      Delay::wait(AMBER_DELAY_MS);
       return;
   }
 
   if (durationMs > 0) {
-    delay.delay_ms(durationMs);
+    Delay::wait(durationMs);
     *port &= ~(1 << greenPin);
     *port &= ~(1 << redPin);
   }

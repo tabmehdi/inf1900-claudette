@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Configuration des interruptions externes INT0 (PD2), INT1 (PD3) et INT2 (PB2).
  *

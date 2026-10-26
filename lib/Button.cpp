@@ -1,9 +1,9 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Lecture d'un bouton-poussoir avec anti-rebond. */
 
-#include <util/delay.h>
+#include "Delay.hpp"
 #include "Button.hpp"
 
 Button::Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin)
@@ -19,7 +19,7 @@ bool Button::isPressed()
     return false;
   }
 
-  _delay_ms(DEBOUNCE_DELAY_MS);
+  Delay::wait(DEBOUNCE_DELAY_MS);
   if ((*pinRegister & (1 << pin)) == 0) {
     return false;
   }
@@ -34,7 +34,7 @@ bool Button::isReleased()
     return false;
   }
 
-  _delay_ms(DEBOUNCE_DELAY_MS);
+  Delay::wait(DEBOUNCE_DELAY_MS);
   if ((*pinRegister & (1 << pin)) != 0) {
     return false;
   }

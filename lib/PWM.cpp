@@ -1,8 +1,7 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
- * Description : Génération d'un signal PWM matériel avec la minuterie 0.
- */
+ * Description : Génération d'un signal PWM matériel avec la minuterie 0. */
 
 #include "PWM.hpp"
 
@@ -19,14 +18,15 @@ namespace {
 
 PWM::PWM(Channel channel) : channel(channel)
 {
+  // TCCR0A : PWM phase correcte 8 bits (WGM00), TOP = 0xFF.
+  // COM0x1 : sortie non inversée, activée seulement pour le canal utilisé.
   if (channel == Channel::A) {
     *DDR_CHANNEL_A |= (1 << PIN_CHANNEL_A);
+    TCCR0A |= (1 << COM0A1) | (1 << WGM00);
   } else {
     *DDR_CHANNEL_B |= (1 << PIN_CHANNEL_B);
+    TCCR0A |= (1 << COM0B1) | (1 << WGM00);
   }
-
-  // TCCR0A : PWM phase correcte 8 bits (WGM00), TOP = 0xFF, sorties non inversées.
-  TCCR0A = (1 << COM0A1) | (1 << COM0B1) | (1 << WGM00);
 
   // TCCR0B : diviseur 8 -> f = 8 MHz / (8 * 510) ~ 1,96 kHz.
   TCCR0B = (1 << CS01);

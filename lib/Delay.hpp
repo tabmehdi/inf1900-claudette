@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Attentes bloquantes en millisecondes avec la minuterie 2. */
 
@@ -8,5 +8,5 @@
 
 class Delay {
 public:
-  void delay_ms(uint16_t durationMs);
+  static void wait(uint16_t durationMs);
 };

@@ -1,5 +1,5 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Minuterie 1 (diviseur 1024, max ~8,4 s), utilisée soit comme chronomètre
  *               (start/getElapsedMs), soit comme délai non bloquant (startCountdown), pas les deux à la fois. */
