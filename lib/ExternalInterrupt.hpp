@@ -1,8 +1,16 @@
-  /*
-    * Auteur : Jana El Farji, Mehdi Tabti, x, x
-    * Date : 2026-10-23
-    * Description : Librarie pour la gestion des delais sur le robot.
-    */
+/*
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Date : 2026-10-23
+ * Description : Configuration des interruptions externes INT0 (PD2), INT1 (PD3) et INT2 (PB2).
+ *
+ * La routine d'interruption reste dans l'application, par exemple :
+ *   volatile bool gButtonPressed = false;
+ *   ISR(INT0_vect) { gButtonPressed = true; }
+ *
+ *   ExternalInterrupt interrupt(InterruptLine::LINE_0, Edge::RISING);
+ *   interrupt.enable();
+ *   sei();
+ */
 
 #pragma once
 #include <avr/io.h>

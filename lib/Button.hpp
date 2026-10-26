@@ -1,8 +1,7 @@
-  /*
-    * Auteur : Jana El Farji, Mehdi Tabti, x, x
-    * Date : 2026-10-23
-    * Description : Librarie pour la gestion des delais sur le robot.
-    */
+/*
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Date : 2026-10-23
+ * Description : Lecture d'un bouton-poussoir avec anti-rebond. */
 
 #pragma once
 #include <avr/io.h>

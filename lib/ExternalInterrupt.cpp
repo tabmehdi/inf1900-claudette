@@ -1,5 +1,5 @@
 /*
- * Auteur : Jana El Farji, Mehdi Tabti, x, x
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
  * Date : 2026-10-23
  * Description : Configuration des interruptions externes INT0 (PD2), INT1 (PD3) et INT2 (PB2). */
 
@@ -10,7 +10,7 @@ namespace {
   volatile uint8_t *const DDR_LINE_0 = &DDRD;
   volatile uint8_t *const DDR_LINE_1 = &DDRD;
   volatile uint8_t *const DDR_LINE_2 = &DDRB;
-  
+
   constexpr uint8_t PIN_LINE_0 = PD2;
   constexpr uint8_t PIN_LINE_1 = PD3;
   constexpr uint8_t PIN_LINE_2 = PB2;

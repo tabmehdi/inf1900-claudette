@@ -1,8 +1,7 @@
-  /*
-    * Auteur : Jana El Farji, Mehdi Tabti, x, x
-    * Date : 2026-10-23
-    * Description : Librarie pour la gestion des roue sur le robot.
-    */
+/*
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Date : 2026-10-23
+ * Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H. */
 
 #pragma once
 #include <avr/io.h>
