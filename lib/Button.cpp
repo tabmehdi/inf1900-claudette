@@ -20,12 +20,12 @@ Button::Button(volatile uint8_t &directionReg, volatile uint8_t &inputReg, uint8
 
 bool Button::isPressed()
 {
-    const bool currentState = (*inputRegister & mask) != 0;
+    const bool currentState = (*inputRegister & mask) == 0;
     if (!currentState || pressed) {
         return false;
     }
     _delay_ms(DEBOUNCE_DELAY_MS);
-    if ((*inputRegister & mask) == 0) {
+    if ((*inputRegister & mask) != 0) {
         return false;
     }
 
@@ -35,13 +35,13 @@ bool Button::isPressed()
 
 bool Button::isReleased()
 {
-    const bool currentState = (*inputRegister & mask) != 0;
+    const bool currentState = (*inputRegister & mask) == 0;
     if (currentState || !pressed) {
         return false;
     }
 
     _delay_ms(DEBOUNCE_DELAY_MS);
-    if ((*inputRegister & mask) != 0) {
+    if ((*inputRegister & mask) == 0) {
         return false;
     }
 
