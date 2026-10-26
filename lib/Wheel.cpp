@@ -1,7 +1,7 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-10-23
- * Description : Contrôle d'une Wheel du robot (direction et vitesse) par le pont en H. */
+ * Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H. */
 
 #include "Wheel.hpp"
 
