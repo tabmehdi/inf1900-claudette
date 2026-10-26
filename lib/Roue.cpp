@@ -5,42 +5,34 @@
     */
 
 #define F_CPU 8000000UL
-#include <util/delay.h>
 #include "Roue.hpp"
-#include "PWM.hpp"
 
-Roue::Roue(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin, int secondPin): 
-    registerAddress(registerAddress), 
-    port(port), 
-    firstPin(firstPin), 
-    secondPin(secondPin)
-    {
-    *registerAddress |= (1 << firstPin) | (1 << secondPin);
+Roue::Roue(char canal, volatile uint8_t *registerAddress, volatile uint8_t *port, uint8_t directionPin, uint8_t speedPin):
+    PWM(canal, registerAddress, speedPin),
+    port(port),
+    directionPin(directionPin),
+    direction(Direction::STOP)
+{
+    *registerAddress |= (1 << directionPin);
+    *port &= ~(1 << directionPin);
 }
-void Roue::setSpeed(int speed) {
-    PWM pwm(speed, speed);
-}
-void Roue::setDirection(Direction direction) {
+
+void Roue::setSpeed(Direction direction, int vitesse) {
+    this->direction = direction;
+
+    if (vitesse >= 0 && vitesse <= 100) {
+        setPourcentage(vitesse);
+    }
+
     switch (direction) {
         case Direction::FORWARD:
-            *port = (1 << firstPin) & ~(1 << secondPin);
+            *port &= ~(1 << directionPin);
             break;
         case Direction::BACKWARD:
-            *port = (1 << secondPin) & ~(1 << firstPin);
+            *port |= (1 << directionPin);
             break;
-
-        case Direction::RIGHT:
-            *port = (1 << firstPin) & ~(1 << secondPin);
-            break;
-
-        case Direction::LEFT:
-            *port = (1 << secondPin) & ~(1 << firstPin);
-            break;
-
         case Direction::STOP:
-            *port &= ~((1 << firstPin) | (1 << secondPin));
-            break;
-        default:
+            setPourcentage(0);
             break;
     }
 }

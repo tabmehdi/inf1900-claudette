@@ -6,17 +6,16 @@
 
 #pragma once
 #include <avr/io.h>
+#include "PWM.hpp"
 
-enum class Direction { FORWARD, RIGHT, BACKWARD, LEFT, STOP };
+enum class Direction { FORWARD, BACKWARD, STOP };
 
-class Roue {
+class Roue : public PWM {
 private:
-    volatile uint8_t *registerAddress;
     volatile uint8_t *port;
-    int firstPin;
-    int secondPin;
+    uint8_t directionPin;
+    Direction direction;
 public:
-    Roue(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin, int secondPin);
-    void setDirection(Direction direction);
-    void setSpeed(int speed);
+    Roue(char canal, volatile uint8_t *registerAddress, volatile uint8_t *port, uint8_t directionPin, uint8_t speedPin);
+    void setSpeed(Direction direction, int vitesse = -1);
 };

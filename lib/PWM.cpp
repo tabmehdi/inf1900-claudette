@@ -5,26 +5,38 @@
     */
 
 #define F_CPU 8000000UL
-#include <util/delay.h>
 #include "PWM.hpp"
 
-PWM::PWM(int pourcentageA, int pourcentageB) : 
-    pourcentageA(pourcentageA), 
-    pourcentageB(pourcentageB) 
+PWM::PWM(char canal, volatile uint8_t *registerAddress, uint8_t speedPin):
+    canal(canal),
+    registerAddress(registerAddress),
+    speedPin(speedPin),
+    pourcentage(0)
     {
-    ajusterPWM(pourcentageA, pourcentageB);
+    *registerAddress |= (1 << speedPin);
+    setPourcentage(pourcentage);
 }
-void PWM::ajusterPWM(int8_t pourcentageA, int8_t pourcentageB) {
-    if (pourcentageA != -1) {
-        OCR1A = (pourcentageA * 255) / 100;
+
+void PWM::setPourcentage(int nouveauPourcentage)
+{
+    if (nouveauPourcentage < 0) {
+        pourcentage = 0;
+    } else if (nouveauPourcentage > 100) {
+        pourcentage = 100;
+    } else {
+        pourcentage = nouveauPourcentage;
     }
-    if (pourcentageB != -1) {
-        OCR1B = (pourcentageB * 255) / 100;
+
+    const uint16_t rapportCyclique =
+        static_cast<uint16_t>(pourcentage) * 255 / 100;
+
+    if (canal == 'A') {
+        OCR1A = static_cast<uint8_t>(rapportCyclique);
+    } else if (canal == 'B') {
+        OCR1B = static_cast<uint8_t>(rapportCyclique);
     }
 
     TCCR1A = (1 << COM1A1) | (1 << COM1B1) | (1 << WGM10);
     TCCR1B = (1 << CS11);
     TCCR1C = 0;
 }
-
-

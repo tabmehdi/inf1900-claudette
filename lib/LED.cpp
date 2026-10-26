@@ -5,8 +5,8 @@
     */
 
 #define F_CPU 8000000UL
-#include <util/delay.h>
 #include "LED.hpp"
+#include "Delay.hpp"
 
 
 LED::LED(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin, int secondPin): 
@@ -19,6 +19,8 @@ LED::LED(volatile uint8_t *registerAddress, volatile uint8_t *port, int firstPin
 }
 
 void LED::setLEDcolor(Color color, int duration) {
+  Delay delay;
+
   switch (color) {
     case Color::NONE:
       *port &= ~((1 << firstPin) | (1 << secondPin));
@@ -32,17 +34,17 @@ void LED::setLEDcolor(Color color, int duration) {
       *port = (1 << secondPin) & ~(1 << firstPin);
       break;
 
-    case Color::AMBER:
+    case Color::AMBER: // Fix pour ajouter duration
       *port = (1 << firstPin) & ~(1 << secondPin);
-      _delay_ms(AMBER_DELAY_MS);
+      delay.delay_ms(AMBER_DELAY_MS);
       *port = (1 << secondPin) & ~(1 << firstPin);
-      _delay_ms(AMBER_DELAY_MS);
+      delay.delay_ms(AMBER_DELAY_MS);
       *port &= ~((1 << firstPin) | (1 << secondPin));
       break;
   }
 
   if (duration > 0) {
-    _delay_ms(duration);
+    delay.delay_ms(duration);
     *port &= ~((1 << firstPin) | (1 << secondPin));
   }
 }

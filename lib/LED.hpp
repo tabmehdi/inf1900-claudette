@@ -11,7 +11,7 @@ enum class Color { NONE, RED, GREEN, AMBER };
 
 class LED {
 private:
-  const int AMBER_DELAY_MS = 5;
+  static constexpr int AMBER_DELAY_MS = 5;
   volatile uint8_t *registerAddress;
   volatile uint8_t *port;
   int firstPin;

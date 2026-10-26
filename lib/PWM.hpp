@@ -9,22 +9,12 @@
 
 class PWM {
 private:
-    const int pourcentageA;
-    const int pourcentageB;
+    const char canal;
+    volatile uint8_t *registerAddress;
+    uint8_t speedPin;
+    int pourcentage;
 public:
-  /**
-   * Constructeur de la classe PWM.
-   *
-   * @param pourcentageA Rapport du PWM en pourcentage
-   * @param pourcentageB Rapport du PWM en pourcentage
-   */
-    PWM(int pourcentageA, int pourcentageB);
-  /**
-   * Modifie les paramètres d'entree du PWM.
-   *
-   * @param pourcentageA Rapport du PWM en pourcentage, -1 pour ne pas modifier
-   * @param pourcentageB Rapport du PWM en pourcentage, -1 pour ne pas modifier
-   */
-    void ajusterPWM(int8_t pourcentageA = -1, int8_t pourcentageB = -1);
+    PWM(char canal, volatile uint8_t *registerAddress, uint8_t speedPin);
+    
+    void setPourcentage(int pourcentage);
 };
-
