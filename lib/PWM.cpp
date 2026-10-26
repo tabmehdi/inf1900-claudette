@@ -1,8 +1,8 @@
 /*
-    * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
-    * Date : 2026-10-23
-    * Description : Génération d'un signal PWM matériel avec la minuterie 0.
-    */
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Date : 2026-10-23
+ * Description : Génération d'un signal PWM matériel avec la minuterie 0.
+ */
 
 #include "PWM.hpp"
 

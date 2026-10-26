@@ -1,8 +1,7 @@
 /*
  * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
  * Date : 2026-10-23
- * Description : Librairie pour la DEL bicolore (rouge/verte) de la carte mère.
- */
+ * Description : Contrôle de la DEL bicolore (rouge/verte) de la carte mère. */
 
 #include "LED.hpp"
 #include "Delay.hpp"

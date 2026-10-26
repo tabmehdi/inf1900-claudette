@@ -1,30 +1,31 @@
 /*
  * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
  * Date : 2026-10-23
- * Description : Attentes bloquantes en millisecondes et microsecondes. */
+ * Description : Attentes bloquantes en millisecondes avec la minuterie 2. */
 
-#include <util/delay.h>
 #include "Delay.hpp"
 
-void Delay::delay_ms(int duration) {
-  if (duration <= 0) {
-    return;
-  }
-
-  for (int elapsed = 0; elapsed < duration; ++elapsed) {
-    _delay_ms(1);
-  }
+namespace {
+  // Diviseur 64 : 8 MHz / 64 = 125 000 tics/s -> 125 tics = 1 ms (compteur de 0 à 124)
+  constexpr uint8_t TICKS_PER_MS_MINUS_ONE = 124;
 }
 
-void Delay::delay_us(int duration) {
-  if (duration <= 0) {
-    return;
+void Delay::delay_ms(uint16_t durationMs)
+{
+  // TCCR2A : mode CTC (WGM21), TCNT2 revient à 0 quand il atteint OCR2A
+  TCCR2A = (1 << WGM21);
+  OCR2A = TICKS_PER_MS_MINUS_ONE;
+  TCNT2 = 0;
+  TIFR2 = (1 << OCF2A);
+
+  // TCCR2B : démarre la minuterie avec le diviseur 64 (CS22 = 1, code 100 pour la Timer2)
+  TCCR2B = (1 << CS22);
+
+  for (uint16_t elapsedMs = 0; elapsedMs < durationMs; ++elapsedMs) {
+    while (!(TIFR2 & (1 << OCF2A))) {
+    }
+    TIFR2 = (1 << OCF2A);
   }
 
-  for (int elapsed = 0; elapsed < duration; ++elapsed) {
-    _delay_us(1);
-  }
+  TCCR2B = 0;
 }
-
-
-
