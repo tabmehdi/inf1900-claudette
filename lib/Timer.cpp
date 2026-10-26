@@ -4,36 +4,37 @@
  * Description : Permet de générer une minuterie (Timer 1) avec un prédviseur de 1024.
  * */
 
+
 #include "Timer.hpp"
 
-volatile bool isTimerDone = true;
-bool Timer::isTimerChecked = false;
+void Timer::startTimer() {
+    uint8_t oldSREG = SREG;
+    cli();
 
+    TCCR1A = 0;
+    TCCR1B = 0;
+    TCNT1 = 0;
 
-void Timer::startTimer(uint16_t duration) {
-    static float TENTH_OF_A_SECOND = 781.25;
-    // Configure le Timer1 en mode CTC avec un prescaler de 1024
-    TCCR1A = 0; // Fonctionnement normal
-    TCCR1B = (1 << WGM12) | (1 << CS12) | (1 << CS10); // Mode CTC, prescaler de 1024
-    OCR1A = duration*TENTH_OF_A_SECOND; // Définit la valeur de comparaison
-    TCNT1 = 0; // Réinitialise le compteur du timer
-    TIMSK |= (1 << OCIE1A); // Active l'interruption de comparaison du Timer1
-    isTimerDone = false; // Réinitialise le drapeau de fin de minuterie
-    isTimerChecked = false; // Réinitialise le drapeau de vérification de minuterie
+    TIMSK1 = 0;
+
+    // Timer1 normal mode, prescaler 1024
+    TCCR1B = (1 << CS12) | (1 << CS10);
+
+    SREG = oldSREG;
 }
 
-bool Timer::isDone() {
-    return isTimerDone;
-};
+uint16_t Timer::getTime() {
+    uint8_t oldSREG = SREG;
+    cli();
 
-bool Timer::isChecked() {
-    if (isTimerDone == true)
-    {
-        if (isTimerChecked == false)
-        {
-            isTimerChecked = true;
-            return false;
-        }
-    }
-    return isTimerChecked;
-};
+    uint16_t ticks = TCNT1;
+
+    SREG = oldSREG;
+
+    // Conversion des ticks en millisecondes
+    return ((uint32_t)ticks * 128) / 1000;
+}
+
+void Timer::stopTimer() {
+    TCCR1B = 0;
+}
