@@ -1,42 +1,50 @@
 /*
-    * Auteur : Jana El Farji, Mehdi Tabti, x, x
+    * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
     * Date : 2026-10-23
-    * Description : Librarie pour la gestion d'un PWM matériel sur le robot.
+    * Description : Génération d'un signal PWM matériel avec la minuterie 0.
     */
 
-#define F_CPU 8000000UL
 #include "PWM.hpp"
 
-PWM::PWM(char canal, volatile uint8_t *registerAddress, uint8_t speedPin):
-    canal(canal),
-    registerAddress(registerAddress),
-    speedPin(speedPin),
-    pourcentage(0)
-    {
-    *registerAddress |= (1 << speedPin);
-    setPourcentage(pourcentage);
+namespace {
+  // Broches imposées par le matériel : sorties OC0A (PB3) et OC0B (PB4) de la minuterie 0.
+  volatile uint8_t *const DDR_CHANNEL_A = &OC0A_DDR;
+  volatile uint8_t *const DDR_CHANNEL_B = &OC0B_DDR;
+  constexpr uint8_t PIN_CHANNEL_A = OC0A_BIT;
+  constexpr uint8_t PIN_CHANNEL_B = OC0B_BIT;
+
+  constexpr uint8_t MAX_PERCENT = 100;
+  constexpr uint8_t TIMER_TOP = 255;
 }
 
-void PWM::setPourcentage(int nouveauPourcentage)
+PWM::PWM(Channel channel) : channel(channel)
 {
-    if (nouveauPourcentage < 0) {
-        pourcentage = 0;
-    } else if (nouveauPourcentage > 100) {
-        pourcentage = 100;
-    } else {
-        pourcentage = nouveauPourcentage;
-    }
+  if (channel == Channel::A) {
+    *DDR_CHANNEL_A |= (1 << PIN_CHANNEL_A);
+  } else {
+    *DDR_CHANNEL_B |= (1 << PIN_CHANNEL_B);
+  }
 
-    const uint16_t rapportCyclique =
-        static_cast<uint16_t>(pourcentage) * 255 / 100;
+  // TCCR0A : PWM phase correcte 8 bits (WGM00), TOP = 0xFF, sorties non inversées.
+  TCCR0A = (1 << COM0A1) | (1 << COM0B1) | (1 << WGM00);
 
-    if (canal == 'A') {
-        OCR1A = static_cast<uint8_t>(rapportCyclique);
-    } else if (canal == 'B') {
-        OCR1B = static_cast<uint8_t>(rapportCyclique);
-    }
+  // TCCR0B : diviseur 8 -> f = 8 MHz / (8 * 510) ~ 1,96 kHz.
+  TCCR0B = (1 << CS01);
 
-    TCCR1A = (1 << COM1A1) | (1 << COM1B1) | (1 << WGM10);
-    TCCR1B = (1 << CS11);
-    TCCR1C = 0;
+  setDutyCycle(0);
+}
+
+void PWM::setDutyCycle(uint8_t percent)
+{
+  if (percent > MAX_PERCENT) {
+    percent = MAX_PERCENT;
+  }
+
+  const uint8_t compareValue = static_cast<uint16_t>(percent) * TIMER_TOP / MAX_PERCENT;
+
+  if (channel == Channel::A) {
+    OCR0A = compareValue;
+  } else {
+    OCR0B = compareValue;
+  }
 }

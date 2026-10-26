@@ -8,16 +8,16 @@
 #include <avr/io.h>
 
 class Button {
+public:
+  Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin);
+
+  bool isPressed();
+  bool isReleased();
+
 private:
   static constexpr uint8_t DEBOUNCE_DELAY_MS = 10;
-  volatile uint8_t *directionRegister;
-  volatile uint8_t *inputRegister;
-  uint8_t mask;
+
+  volatile uint8_t *pinRegister;
+  uint8_t pin;
   bool pressed;
-
-public:
-    Button(volatile uint8_t &directionReg, volatile uint8_t &inputReg, uint8_t mask);
-
-    bool isPressed();
-    bool isReleased();
 };

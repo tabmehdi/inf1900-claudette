@@ -4,35 +4,30 @@
     * Description : Librarie pour la gestion des roue sur le robot.
     */
 
-#define F_CPU 8000000UL
 #include "Roue.hpp"
 
-Roue::Roue(char canal, volatile uint8_t *registerAddress, volatile uint8_t *port, uint8_t directionPin, uint8_t speedPin):
-    PWM(canal, registerAddress, speedPin),
-    port(port),
-    directionPin(directionPin),
-    direction(Direction::STOP)
+Roue::Roue(Channel channel, volatile uint8_t *ddr, volatile uint8_t *port, uint8_t directionPin)
+    : pwm(channel), port(port), directionPin(directionPin)
 {
-    *registerAddress |= (1 << directionPin);
-    *port &= ~(1 << directionPin);
+  *ddr |= (1 << directionPin);
+  setDirection(Direction::FORWARD);
 }
 
-void Roue::setSpeed(Direction direction, int vitesse) {
-    this->direction = direction;
+void Roue::setDirection(Direction direction)
+{
+  if (direction == Direction::FORWARD) {
+    *port &= ~(1 << directionPin);
+  } else {
+    *port |= (1 << directionPin);
+  }
+}
 
-    if (vitesse >= 0 && vitesse <= 100) {
-        setPourcentage(vitesse);
-    }
+void Roue::setSpeed(uint8_t percent)
+{
+  pwm.setDutyCycle(percent);
+}
 
-    switch (direction) {
-        case Direction::FORWARD:
-            *port &= ~(1 << directionPin);
-            break;
-        case Direction::BACKWARD:
-            *port |= (1 << directionPin);
-            break;
-        case Direction::STOP:
-            setPourcentage(0);
-            break;
-    }
+void Roue::stop()
+{
+  pwm.setDutyCycle(0);
 }

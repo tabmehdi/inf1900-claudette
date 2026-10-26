@@ -1,20 +1,20 @@
-  /*
-    * Auteur : Jana El Farji, Mehdi Tabti, x, x
-    * Date : 2026-10-23
-    * Description : Librarie pour la gestion d'un PWM matériel sur le robot.
-    */
+/*
+ * Auteur : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Macklouf
+ * Date : 2026-10-23
+ * Description : Génération d'un signal PWM matériel avec la minuterie 0. */
 
+ 
 #pragma once
 #include <avr/io.h>
 
+enum class Channel { A, B };
+
 class PWM {
-private:
-    const char canal;
-    volatile uint8_t *registerAddress;
-    uint8_t speedPin;
-    int pourcentage;
 public:
-    PWM(char canal, volatile uint8_t *registerAddress, uint8_t speedPin);
-    
-    void setPourcentage(int pourcentage);
+  explicit PWM(Channel channel);
+
+  void setDutyCycle(uint8_t percent);
+
+private:
+  Channel channel;
 };

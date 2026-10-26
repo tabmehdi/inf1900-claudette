@@ -4,47 +4,42 @@
     * Description : Librarie pour la gestion des delais sur le robot.
     */
 
-#define F_CPU 8000000UL
 #include <util/delay.h>
 #include "Button.hpp"
 
-Button::Button(volatile uint8_t &directionReg, volatile uint8_t &inputReg, uint8_t mask):
-    directionRegister(&directionReg),
-    inputRegister(&inputReg),
-    mask(mask),
-    pressed(false)
+Button::Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin)
+    : pinRegister(pinRegister), pin(pin)
 {
-    *directionRegister &= ~mask;
-    pressed = (*inputRegister & mask) != 0;
+  *ddr &= ~(1 << pin);
+  pressed = (*pinRegister & (1 << pin)) != 0;
 }
 
 bool Button::isPressed()
 {
-    const bool currentState = (*inputRegister & mask) == 0;
-    if (!currentState || pressed) {
-        return false;
-    }
-    _delay_ms(DEBOUNCE_DELAY_MS);
-    if ((*inputRegister & mask) != 0) {
-        return false;
-    }
+  if (pressed || (*pinRegister & (1 << pin)) == 0) {
+    return false;
+  }
 
-    pressed = true;
-    return true;
+  _delay_ms(DEBOUNCE_DELAY_MS);
+  if ((*pinRegister & (1 << pin)) == 0) {
+    return false;
+  }
+
+  pressed = true;
+  return true;
 }
 
 bool Button::isReleased()
 {
-    const bool currentState = (*inputRegister & mask) == 0;
-    if (currentState || !pressed) {
-        return false;
-    }
+  if (!pressed || (*pinRegister & (1 << pin)) != 0) {
+    return false;
+  }
 
-    _delay_ms(DEBOUNCE_DELAY_MS);
-    if ((*inputRegister & mask) == 0) {
-        return false;
-    }
+  _delay_ms(DEBOUNCE_DELAY_MS);
+  if ((*pinRegister & (1 << pin)) != 0) {
+    return false;
+  }
 
-    pressed = false;
-    return true;
+  pressed = false;
+  return true;
 }

@@ -8,14 +8,18 @@
 #include <avr/io.h>
 #include "PWM.hpp"
 
-enum class Direction { FORWARD, BACKWARD, STOP };
+enum class Direction { FORWARD, BACKWARD };
 
-class Roue : public PWM {
-private:
-    volatile uint8_t *port;
-    uint8_t directionPin;
-    Direction direction;
+class Roue {
 public:
-    Roue(char canal, volatile uint8_t *registerAddress, volatile uint8_t *port, uint8_t directionPin, uint8_t speedPin);
-    void setSpeed(Direction direction, int vitesse = -1);
+  Roue(Channel channel, volatile uint8_t *ddr, volatile uint8_t *port, uint8_t directionPin);
+
+  void setDirection(Direction direction);
+  void setSpeed(uint8_t percent);
+  void stop();
+
+private:
+  PWM pwm;
+  volatile uint8_t *port;
+  uint8_t directionPin;
 };
