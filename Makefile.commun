@@ -1,0 +1,52 @@
+########       AVR Project Makefile       ########
+#####                                        #####
+#####      Makefile produit et ecrit par     #####
+#####   Simon Barrette & Jerome Collin pour  #####
+#####           INF1900 - 2016               #####
+#####                                        #####
+#####         Inspire de Pat Deegan -        #####
+#####  Psychogenic Inc (www.psychogenic.com) #####
+##################################################
+
+# Partie commune, incluse par lib/Makefile et exec/Makefile.
+# Avant l'include, chaque Makefile peut definir INC et LIBS.
+
+MCU=atmega324pa
+F_CPU=8000000UL
+OPTLEVEL=s
+AVRDUDE_PROGRAMMERID=usbasp
+
+CC=avr-gcc
+AR=avr-ar
+OBJCOPY=avr-objcopy
+AVRDUDE=avrdude
+REMOVE=rm -f
+HEXFORMAT=ihex
+
+CFLAGS=-I. -I/usr/include/simavr -MMD $(INC) -g -mmcu=$(MCU) -O$(OPTLEVEL) \
+	-DF_CPU=$(F_CPU) -std=c++14 -fshort-enums -funsigned-bitfields -funsigned-char -Wall
+
+GCCVERSION := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 12)
+ifeq "$(GCCVERSION)" "1"
+    CFLAGS += --param=min-pagesize=0
+endif
+
+CXXFLAGS=-fno-exceptions
+
+# Chaque Makefile compile tous les fichiers sources de son repertoire
+PRJSRC=$(wildcard *.c *.cpp)
+CFILES=$(filter %.c, $(PRJSRC))
+CPPFILES=$(filter %.cpp, $(PRJSRC))
+OBJDEPS=$(CFILES:.c=.o) $(CPPFILES:.cpp=.o)
+
+# Sans cette ligne, une regle d'un fichier .d inclus deviendrait la cible par defaut
+.DEFAULT_GOAL := all
+.PHONY: all clean
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+%.o: %.cpp
+	$(CC) $(CFLAGS) $(CXXFLAGS) -c $< -o $@
+
+-include *.d
