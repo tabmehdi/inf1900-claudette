@@ -6,9 +6,12 @@
 #pragma once
 #include <avr/io.h>
 
+enum ActiveLevel { LOW, HIGH };
+
 class Button {
 public:
-  Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin);
+  Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin,
+         ActiveLevel activeLevel);
 
   bool isPressed();
   bool isReleased();
@@ -18,5 +21,6 @@ private:
 
   volatile uint8_t *pinRegister;
   uint8_t pin;
+  ActiveLevel activeLevel;
   bool pressed;
 };

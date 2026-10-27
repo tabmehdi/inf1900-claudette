@@ -6,21 +6,31 @@
 #include "Delay.hpp"
 #include "Button.hpp"
 
-Button::Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin)
-    : pinRegister(pinRegister), pin(pin)
+Button::Button(volatile uint8_t *ddr, volatile uint8_t *pinRegister, uint8_t pin,
+               ActiveLevel activeLevel)
+    : pinRegister(pinRegister), pin(pin), activeLevel(activeLevel)
 {
   *ddr &= ~(1 << pin);
-  pressed = (*pinRegister & (1 << pin)) != 0;
+  const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
+  pressed = (pinIsHigh && activeLevel == HIGH) ||
+            (!pinIsHigh && activeLevel == LOW);
 }
 
 bool Button::isPressed()
 {
-  if (pressed || (*pinRegister & (1 << pin)) == 0) {
+  const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
+  const bool pinIsActive = (pinIsHigh && activeLevel == HIGH) ||
+                           (!pinIsHigh && activeLevel == LOW);
+  if (pressed || !pinIsActive) {
     return false;
   }
 
   Delay::wait(DEBOUNCE_DELAY_MS);
-  if ((*pinRegister & (1 << pin)) == 0) {
+  const bool pinIsHighAfterDebounce = (*pinRegister & (1 << pin)) != 0;
+  const bool pinIsActiveAfterDebounce =
+      (pinIsHighAfterDebounce && activeLevel == HIGH) ||
+      (!pinIsHighAfterDebounce && activeLevel == LOW);
+  if (!pinIsActiveAfterDebounce) {
     return false;
   }
 
@@ -30,12 +40,19 @@ bool Button::isPressed()
 
 bool Button::isReleased()
 {
-  if (!pressed || (*pinRegister & (1 << pin)) != 0) {
+  const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
+  const bool pinIsActive = (pinIsHigh && activeLevel == HIGH) ||
+                           (!pinIsHigh && activeLevel == LOW);
+  if (!pressed || pinIsActive) {
     return false;
   }
 
   Delay::wait(DEBOUNCE_DELAY_MS);
-  if ((*pinRegister & (1 << pin)) != 0) {
+  const bool pinIsHighAfterDebounce = (*pinRegister & (1 << pin)) != 0;
+  const bool pinIsActiveAfterDebounce =
+      (pinIsHighAfterDebounce && activeLevel == HIGH) ||
+      (!pinIsHighAfterDebounce && activeLevel == LOW);
+  if (pinIsActiveAfterDebounce) {
     return false;
   }
 
