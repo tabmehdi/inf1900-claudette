@@ -28,7 +28,7 @@ void UART::initialize()
   UCSR0A = 0;
 
   // UCSR0B : active la transmission (TXEN0), sans interruptions
-  UCSR0B = (1 << TXEN0);
+  UCSR0B = (1 << RXEN0) | (1 << TXEN0);
 
   // UCSR0C : mode asynchrone, 8 bits de données (UCSZ01:UCSZ00), sans parité, 1 bit d'arrêt
   UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
@@ -58,4 +58,13 @@ void UART::send(uint16_t number)
   utoa(number, buffer, DECIMAL_BASE);
 
   send(buffer);
+}
+
+uint8_t UART::receive()
+{
+  // RXC0 : un octet reçu attend d'être lu dans UDR0
+  while (!(UCSR0A & (1 << RXC0))) {
+  }
+
+  return UDR0;
 }

@@ -14,6 +14,7 @@ public:
     static void initialize();
     static void send(const char* text);
     static void send(uint16_t number);
+    static uint8_t receive();
 
 private:
     static void sendCharacter(char character);
