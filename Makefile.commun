@@ -37,16 +37,18 @@ CXXFLAGS=-fno-exceptions
 PRJSRC=$(wildcard *.c *.cpp)
 CFILES=$(filter %.c, $(PRJSRC))
 CPPFILES=$(filter %.cpp, $(PRJSRC))
-OBJDEPS=$(CFILES:.c=.o) $(CPPFILES:.cpp=.o)
+OBJDEPS=$(addprefix $(BUILD_DIR)/,$(CFILES:.c=.o) $(CPPFILES:.cpp=.o))
 
 # Sans cette ligne, une regle d'un fichier .d inclus deviendrait la cible par defaut
 .DEFAULT_GOAL := all
 .PHONY: all clean
 
-%.o: %.c
+$(BUILD_DIR)/%.o: %.c
+	mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-%.o: %.cpp
+$(BUILD_DIR)/%.o: %.cpp
+	mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(CXXFLAGS) -c $< -o $@
 
--include *.d
+-include $(BUILD_DIR)/*.d

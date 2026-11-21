@@ -1,14 +1,15 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Description : Teste le câblage du robot du projet final.
- *   1. DEL : rouge, vert, puis ambre (1 s chacune).
- *   2. Piézo : une note grave, puis une note aiguë.
- *   3. Roues : gauche avant puis arrière, droite avant puis arrière.
- *   4. En boucle : affiche par UART le Maker Line, le capteur de distance
- *      et les deux boutons ; la DEL devient verte (blanc) ou rouge (Interrupt).
- * Matériel : DEL PA0-PA1 ; distance PA2 ; Maker Line D1-D5 sur PA3-PA7 ;
- *   PWM PB3 (OC0A) et PB4 (OC0B) ; directions PB2 et PB5 ;
- *   piézo PD5 (OC1A) et PD4 (masse) ; Interrupt PD2 ; bouton blanc PD3.
+ * Date : 2026-11-21
+ * Description : Programme de test de la détection d'un poteau.
+ *   À chaque appui sur Interrupt : le robot pivote lentement vers la gauche
+ *   en cherchant le poteau (moyenne mobile du capteur de distance), s'arrête,
+ *   attend 1 s, joue 3 sons de 500 ms séparés de 250 ms, puis fait clignoter
+ *   la DEL à 4 Hz pendant 2 s, et attend 2 s.
+ *   Poteau détecté : sons aigus et DEL verte. Aucun poteau : sons graves et DEL rouge.
+ * Matériel : DEL PA0-PA1 ; distance PA2 ; Maker Line PA3-PA7 ;
+ *   roue gauche PB2 (direction) et PB3 (PWM) ; roue droite PB5 (direction) et PB4 (PWM) ;
+ *   Interrupt PD2 (cavalier IntEN) ; piézo PD5 (OC1A) et PD4 (masse).
  */
 
 #include <avr/io.h>
@@ -16,106 +17,78 @@
 #include "Sound.hpp"
 #include "Wheel.hpp"
 #include "Delay.hpp"
-#include "UART.hpp"
-#include "can.h"
+#include "LineSensor.hpp"
+#include "DistanceSensor.hpp"
+#include "Navigator.hpp"
 
 namespace {
-constexpr uint8_t LINE_FIRST_PIN = PA3;
-constexpr uint8_t LINE_SENSOR_COUNT = 5;
-constexpr uint8_t LINE_MASK = 0b11111;
-constexpr uint8_t DISTANCE_CHANNEL = PA2;
-constexpr uint16_t STEP_MS = 1000;
-constexpr uint16_t NOTE_MS = 500;
-constexpr uint16_t AMBER_CYCLE_MS = 10;
-constexpr uint8_t TEST_SPEED_PERCENT = 60;
-constexpr uint16_t REFRESH_MS = 300;
+constexpr Note FOUND_NOTE = Note::A5;          // aigu : poteau détecté (énoncé)
+constexpr Note MISSING_NOTE = Note::A3;        // grave : aucun poteau (énoncé)
+constexpr uint8_t BEEP_COUNT = 3;
+constexpr uint16_t BEEP_MS = 500;
+constexpr uint16_t BEEP_PAUSE_MS = 250;
+constexpr uint8_t BLINK_COUNT = 8;             // 4 Hz pendant 2 s
+constexpr uint16_t BLINK_HALF_PERIOD_MS = 125;
+constexpr uint16_t WAIT_BEFORE_SIGNAL_MS = 1000;
+constexpr uint16_t WAIT_AFTER_SIGNAL_MS = 2000;
+constexpr uint16_t DEBOUNCE_MS = 30;
 }
 
-void testLed(LED& led)
+void waitForInterrupt()
 {
-    UART::send("Test DEL : rouge, vert, ambre\r\n");
-    led.setColor(Color::RED);
-    Delay::wait(STEP_MS);
-    led.setColor(Color::GREEN);
-    Delay::wait(STEP_MS);
-    // L'ambre alterne rouge et vert : un appel = un cycle de 10 ms.
-    for (uint16_t i = 0; i < STEP_MS / AMBER_CYCLE_MS; i++) {
-        led.setColor(Color::AMBER);
+    while (!(PIND & (1 << PD2))) {}   // attendre l'appui (Interrupt est actif haut)
+    Delay::wait(DEBOUNCE_MS);
+    while (PIND & (1 << PD2)) {}      // attendre le relâchement
+    Delay::wait(DEBOUNCE_MS);
+}
+
+void playBeeps(Sound& sound, Note note)
+{
+    for (uint8_t i = 0; i < BEEP_COUNT; i++) {
+        sound.play(note);
+        Delay::wait(BEEP_MS);
+        sound.stop();
+        if (i < BEEP_COUNT - 1) {
+            Delay::wait(BEEP_PAUSE_MS);
+        }
     }
-    led.setColor(Color::NONE);
 }
 
-void testSound(Sound& sound)
+void blink(LED& led, Color color)
 {
-    UART::send("Test piezo : grave, aigu\r\n");
-    sound.play(Note::A3);
-    Delay::wait(NOTE_MS);
-    sound.play(Note::A5);
-    Delay::wait(NOTE_MS);
-    sound.stop();
-}
-
-void testWheel(Wheel& wheel, const char* name)
-{
-    UART::send(name);
-    UART::send(" : avant, puis arriere\r\n");
-    wheel.setDirection(Direction::FORWARD);
-    wheel.setSpeed(TEST_SPEED_PERCENT);
-    Delay::wait(STEP_MS);
-    wheel.setDirection(Direction::BACKWARD);
-    Delay::wait(STEP_MS);
-    wheel.stop();
-}
-
-void printLineSensor()
-{
-    uint8_t bits = (PINA >> LINE_FIRST_PIN) & LINE_MASK;
-    char text[LINE_SENSOR_COUNT + 1];
-    for (uint8_t i = 0; i < LINE_SENSOR_COUNT; i++) {
-        text[i] = (bits & (1 << i)) ? '1' : '0';   // text[0] = D1 (gauche)
+    for (uint8_t i = 0; i < BLINK_COUNT; i++) {
+        led.setColor(color);
+        Delay::wait(BLINK_HALF_PERIOD_MS);
+        led.setColor(Color::NONE);
+        Delay::wait(BLINK_HALF_PERIOD_MS);
     }
-    text[LINE_SENSOR_COUNT] = '\0';
-    UART::send("Ligne D1-D5 : ");
-    UART::send(text);
+}
+
+void signalResult(LED& led, Sound& sound, bool isPoleFound)
+{
+    playBeeps(sound, isPoleFound ? FOUND_NOTE : MISSING_NOTE);
+    blink(led, isPoleFound ? Color::GREEN : Color::RED);
 }
 
 int main()
 {
-    UART::initialize();
-
-    DDRA &= ~((LINE_MASK << LINE_FIRST_PIN) | (1 << DISTANCE_CHANNEL));
-    DDRD &= ~((1 << PD2) | (1 << PD3));
-    PORTD |= (1 << PD3);   // pull-up interne du bouton blanc (actif bas)
+    DDRD &= ~(1 << PD2);
 
     LED led(&DDRA, &PORTA, PA0, PA1);
     Sound sound(&DDRD, &PORTD, PD4);
     Wheel leftWheel(Channel::A, &DDRB, &PORTB, PB2);
     Wheel rightWheel(Channel::B, &DDRB, &PORTB, PB5);
-    can converter;
+    LineSensor lineSensor(&DDRA, &PINA, PA3);
+    DistanceSensor distanceSensor(PA2);
+    Navigator navigator(leftWheel, rightWheel, lineSensor, distanceSensor);
 
-    testLed(led);
-    testSound(sound);
-    testWheel(leftWheel, "Roue gauche");
-    testWheel(rightWheel, "Roue droite");
-
-    UART::send("Lecture des capteurs en continu\r\n");
     while (true) {
-        bool isWhitePressed = !(PIND & (1 << PD3));
-        bool isInterruptPressed = PIND & (1 << PD2);
+        waitForInterrupt();
 
-        printLineSensor();
-        UART::send("  Distance : ");
-        UART::send(converter.lecture(DISTANCE_CHANNEL));
-        UART::send(isWhitePressed ? "  Blanc : oui" : "  Blanc : non");
-        UART::send(isInterruptPressed ? "  Interrupt : oui\r\n" : "  Interrupt : non\r\n");
+        bool isPoleFound = navigator.pointToPole(Side::LEFT);
 
-        if (isWhitePressed) {
-            led.setColor(Color::GREEN);
-        } else if (isInterruptPressed) {
-            led.setColor(Color::RED);
-        } else {
-            led.setColor(Color::NONE);
-        }
-        Delay::wait(REFRESH_MS);
+        Delay::wait(WAIT_BEFORE_SIGNAL_MS);
+        signalResult(led, sound, isPoleFound);
+        Delay::wait(WAIT_AFTER_SIGNAL_MS);
     }
 }

@@ -3,17 +3,19 @@
 
 PROJECTNAME=robot
 LIBDIR=../lib
+BUILD_DIR=../build/app
+LIB_BUILD_DIR=../build/lib
 
 INC=-I$(LIBDIR)
-LIBS=-L$(LIBDIR) -lstatique
+LIBS=-L$(LIB_BUILD_DIR) -lstatique
 
 include ../Makefile.commun
 
 PRJSRC=$(wildcard *.cpp)
 
-TRG=$(PROJECTNAME).elf
-HEXROMTRG=$(PROJECTNAME).hex
-HEXTRG=$(HEXROMTRG) $(PROJECTNAME).ee.hex
+TRG=$(BUILD_DIR)/$(PROJECTNAME).elf
+HEXROMTRG=$(BUILD_DIR)/$(PROJECTNAME).hex
+HEXTRG=$(HEXROMTRG) $(BUILD_DIR)/$(PROJECTNAME).ee.hex
 LDFLAGS=-Wl,-Map,$(TRG).map -mmcu=$(MCU)
 
 .PHONY: install debug lib
@@ -26,9 +28,10 @@ lib:
 
 # $(LIBS) apres $(OBJDEPS) : l'editeur de liens lit de gauche a droite
 $(TRG): $(OBJDEPS) lib
+	mkdir -p $(@D)
 	$(CC) $(LDFLAGS) -o $(TRG) $(OBJDEPS) $(LIBS) -lm
 
-%.hex: %.elf
+$(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.elf
 	$(OBJCOPY) -j .text -j .data -O $(HEXFORMAT) $< $@
 
 install: $(HEXROMTRG)
@@ -40,4 +43,4 @@ debug: CFLAGS += -DDEBUG
 debug: clean all
 
 clean:
-	$(REMOVE) $(TRG) $(TRG).map $(OBJDEPS) $(HEXTRG) *.d
+	rm -rf $(BUILD_DIR)
