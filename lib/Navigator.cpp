@@ -1,6 +1,6 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Date : 2026-11-19
+ * Date : 2026-11-23
  * Description : Implémentation de Navigator (voir Navigator.hpp).
  */
 
@@ -8,36 +8,37 @@
 #include "Delay.hpp"
 
 namespace {
-// Vitesses (à calibrer sur la table)
-constexpr uint8_t CRUISE_SPEED_PERCENT = 60;
-constexpr uint8_t SLOW_SPEED_PERCENT = 45;
-constexpr uint8_t PIVOT_SPEED_PERCENT = 55;
-constexpr uint8_t SWEEP_SPEED_PERCENT = 40;
-constexpr uint8_t SLIGHT_CORRECTION_PERCENT = 15;
-constexpr uint8_t FAR_CORRECTION_PERCENT = 35;
-constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 91;   // calibration de la ligne droite (TP9)
-constexpr uint8_t PERCENT = 100;
-
-// Délais
-constexpr uint16_t LOOP_PERIOD_MS = 5;
-constexpr uint16_t SENSOR_UPDATE_MS = 50;           // capteur de distance : ~40 ms par mesure
-constexpr uint16_t FOLLOW_TIMEOUT_MS = 10000;
-constexpr uint16_t SEARCH_TIMEOUT_MS = 4000;
-constexpr uint16_t TURN_TIMEOUT_MS = 3000;
-constexpr uint16_t SQUARE_UP_TIMEOUT_MS = 2000;
-constexpr uint16_t SWEEP_TIMEOUT_MS = 3000;
+constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 100;   // la roue droite va plus vite : calibration (TP9)
+constexpr uint16_t LOOP_PERIOD_MS = 5;              // période de lecture du suiveur de ligne
+constexpr uint16_t TIMEOUT_MS = 10000;              // délai maximal avant d'abandonner une action
 }
 
 Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
                      LineSensor& lineSensor, DistanceSensor& distanceSensor)
-    : leftWheel(leftWheel), rightWheel(rightWheel),
-      lineSensor(lineSensor), distanceSensor(distanceSensor)
+    : leftWheel(leftWheel), rightWheel(rightWheel), lineSensor(lineSensor),
+      distanceSensor(distanceSensor), isMirrored(false),
+      speedPercent(45), pivotSpeedPercent(40)   // vitesses par défaut (à calibrer)
 {
+}
+
+void Navigator::setMirrored(bool isMirrored)
+{
+    this->isMirrored = isMirrored;
+}
+
+void Navigator::setSpeed(uint8_t speedPercent)
+{
+    this->speedPercent = speedPercent;
+}
+
+void Navigator::setPivotSpeed(uint8_t pivotSpeedPercent)
+{
+    this->pivotSpeedPercent = pivotSpeedPercent;
 }
 
 bool Navigator::followLineUntil(LinePosition target)
 {
-    for (uint16_t elapsedMs = 0; elapsedMs < FOLLOW_TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+    for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
         LinePosition position = lineSensor.getPosition();
         if (position == target) {
             stop();
@@ -52,8 +53,16 @@ bool Navigator::followLineUntil(LinePosition target)
 
 bool Navigator::driveUntilLine()
 {
-    drive(SLOW_SPEED_PERCENT, SLOW_SPEED_PERCENT, Direction::FORWARD);
-    for (uint16_t elapsedMs = 0; elapsedMs < SEARCH_TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+    // Biais vers l'intérieur : la roue de ce côté va un peu moins vite, pour que
+    // le robot dérive doucement vers la gauche (vers la droite en miroir).
+    uint8_t innerSpeedPercent = speedPercent - 3;   // biais de 3 % (à calibrer)
+    if (applyMirror(Side::LEFT) == Side::LEFT) {
+        drive(innerSpeedPercent, speedPercent);
+    } else {
+        drive(speedPercent, innerSpeedPercent);
+    }
+
+    for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
         LinePosition position = lineSensor.getPosition();
         if (position != LinePosition::LOST && position != LinePosition::UNKNOWN) {
             stop();
@@ -65,17 +74,32 @@ bool Navigator::driveUntilLine()
     return false;
 }
 
+void Navigator::driveFor(uint16_t durationMs)
+{
+    drive(speedPercent, speedPercent);
+    Delay::wait(durationMs);
+    stop();
+}
+
+bool Navigator::find(Side side)
+{
+    // Le capteur est devant les roues : on avance 300 ms pour que le robot
+    // pivote autour du repère, et non autour d'un point derrière lui.
+    driveFor(300);
+    return turnUntilLine(side);
+}
+
 bool Navigator::turnUntilLine(Side side)
 {
-    // Le robot commence souvent sur la ligne qu'il quitte : il doit d'abord
-    // la perdre (LOST), sinon il s'arrêterait tout de suite.
+    // Le robot est souvent encore sur l'ancienne ligne : il doit d'abord
+    // la perdre (LOST), puis s'arrête dès qu'un capteur voit du noir.
     bool hasLeftLine = false;
-    pivot(side, PIVOT_SPEED_PERCENT);
-    for (uint16_t elapsedMs = 0; elapsedMs < TURN_TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+    pivot(applyMirror(side));
+    for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
         LinePosition position = lineSensor.getPosition();
         if (position == LinePosition::LOST) {
             hasLeftLine = true;
-        } else if (hasLeftLine && position == LinePosition::CENTER) {
+        } else if (hasLeftLine) {
             stop();
             return true;
         }
@@ -85,55 +109,45 @@ bool Navigator::turnUntilLine(Side side)
     return false;
 }
 
-bool Navigator::squareUp()
+void Navigator::turnFor(Side side, uint16_t durationMs)
 {
-    // Le côté qui touche la ligne en premier s'arrête et attend l'autre :
-    // le robot finit perpendiculaire à la ligne (tous les capteurs sur le noir).
-    for (uint16_t elapsedMs = 0; elapsedMs < SQUARE_UP_TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
-        switch (lineSensor.getPosition()) {
-            case LinePosition::CROSSING:
-                stop();
-                return true;
-            case LinePosition::SLIGHT_LEFT:
-            case LinePosition::FAR_LEFT:
-            case LinePosition::CORNER_LEFT:
-                drive(0, SLOW_SPEED_PERCENT, Direction::FORWARD);
-                break;
-            case LinePosition::SLIGHT_RIGHT:
-            case LinePosition::FAR_RIGHT:
-            case LinePosition::CORNER_RIGHT:
-                drive(SLOW_SPEED_PERCENT, 0, Direction::FORWARD);
-                break;
-            default:
-                drive(SLOW_SPEED_PERCENT, SLOW_SPEED_PERCENT, Direction::FORWARD);
-                break;
-        }
-        Delay::wait(LOOP_PERIOD_MS);
-    }
-    stop();
-    return false;
-}
-
-bool Navigator::pointToPole(Side side)
-{
-    distanceSensor.reset();
-    pivot(side, SWEEP_SPEED_PERCENT);
-    for (uint16_t elapsedMs = 0; elapsedMs < SWEEP_TIMEOUT_MS; elapsedMs += SENSOR_UPDATE_MS) {
-        if (distanceSensor.isObjectDetected()) {
-            stop();
-            return true;
-        }
-        Delay::wait(SENSOR_UPDATE_MS);
-    }
-    stop();
-    return false;
-}
-
-void Navigator::driveFor(uint16_t durationMs, Direction direction)
-{
-    drive(CRUISE_SPEED_PERCENT, CRUISE_SPEED_PERCENT, direction);
+    pivot(applyMirror(side));
     Delay::wait(durationMs);
     stop();
+}
+
+ScanResult Navigator::scanForPole(Side side)
+{
+    // Le robot part sur la ligne. Il pivote, quitte d'abord la ligne, puis
+    // s'arrête sur le poteau, ou sur la prochaine ligne vue. La ligne est lue
+    // toutes les 5 ms pour ne pas la manquer ; la distance, une fois sur 10
+    // (toutes les 50 ms), car le capteur ne fait une nouvelle mesure que
+    // toutes les ~40 ms.
+    distanceSensor.reset();
+    bool hasLeftLine = false;
+    uint8_t loopCount = 0;
+    pivot(applyMirror(side));
+    for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+        bool isOnLine = (lineSensor.getPosition() != LinePosition::LOST);
+        if (!isOnLine) {
+            hasLeftLine = true;
+        } else if (hasLeftLine) {
+            stop();
+            return ScanResult::LINE_FOUND;
+        }
+
+        loopCount++;
+        if (loopCount == 10) {
+            loopCount = 0;
+            if (hasLeftLine && distanceSensor.isObjectDetected()) {
+                stop();
+                return ScanResult::POLE_FOUND;
+            }
+        }
+        Delay::wait(LOOP_PERIOD_MS);
+    }
+    stop();
+    return ScanResult::TIMEOUT;
 }
 
 void Navigator::stop()
@@ -142,44 +156,49 @@ void Navigator::stop()
     rightWheel.stop();
 }
 
-void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direction)
+Side Navigator::applyMirror(Side side)
 {
-    leftWheel.setDirection(direction);
-    rightWheel.setDirection(direction);
-    leftWheel.setSpeed(leftPercent);
-    rightWheel.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / PERCENT);
+    if (!isMirrored) {
+        return side;
+    }
+    return side == Side::LEFT ? Side::RIGHT : Side::LEFT;
 }
 
-void Navigator::pivot(Side side, uint8_t speedPercent)
+void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent)
+{
+    leftWheel.setDirection(Direction::FORWARD);
+    rightWheel.setDirection(Direction::FORWARD);
+    leftWheel.setSpeed(leftPercent);
+    rightWheel.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
+}
+
+void Navigator::pivot(Side side)
 {
     leftWheel.setDirection(side == Side::LEFT ? Direction::BACKWARD : Direction::FORWARD);
     rightWheel.setDirection(side == Side::LEFT ? Direction::FORWARD : Direction::BACKWARD);
-    leftWheel.setSpeed(speedPercent);
-    rightWheel.setSpeed(speedPercent);
+    leftWheel.setSpeed(pivotSpeedPercent);
+    rightWheel.setSpeed(pivotSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
 }
 
 void Navigator::correct(LinePosition position)
 {
-    // La ligne est à gauche : on ralentit la roue gauche pour tourner vers elle.
+    // Ligne d'un côté : la roue de ce côté passe à mi-vitesse pour tourner vers elle.
     // Ligne perdue : on se fie au dernier côté où elle a été vue.
+    // Aucun miroir ici : la correction dépend de ce que le capteur voit physiquement.
     if (position == LinePosition::LOST) {
         position = lineSensor.getLastKnownPosition();
     }
     switch (position) {
         case LinePosition::SLIGHT_LEFT:
-            drive(CRUISE_SPEED_PERCENT - SLIGHT_CORRECTION_PERCENT, CRUISE_SPEED_PERCENT, Direction::FORWARD);
-            break;
         case LinePosition::FAR_LEFT:
-            drive(CRUISE_SPEED_PERCENT - FAR_CORRECTION_PERCENT, CRUISE_SPEED_PERCENT, Direction::FORWARD);
+            drive(speedPercent / 2, speedPercent);
             break;
         case LinePosition::SLIGHT_RIGHT:
-            drive(CRUISE_SPEED_PERCENT, CRUISE_SPEED_PERCENT - SLIGHT_CORRECTION_PERCENT, Direction::FORWARD);
-            break;
         case LinePosition::FAR_RIGHT:
-            drive(CRUISE_SPEED_PERCENT, CRUISE_SPEED_PERCENT - FAR_CORRECTION_PERCENT, Direction::FORWARD);
+            drive(speedPercent, speedPercent / 2);
             break;
         default:   // CENTER, coins, croisement, bruit : tout droit
-            drive(CRUISE_SPEED_PERCENT, CRUISE_SPEED_PERCENT, Direction::FORWARD);
+            drive(speedPercent, speedPercent);
             break;
     }
 }

@@ -7,7 +7,7 @@
 #include "DistanceSensor.hpp"
 
 namespace {
-constexpr uint16_t DETECTION_THRESHOLD = 300;  // à calibrer sur la table
+constexpr uint16_t DETECTION_THRESHOLD = 200;  // à calibrer sur la table
 }
 
 DistanceSensor::DistanceSensor(uint8_t pin)
