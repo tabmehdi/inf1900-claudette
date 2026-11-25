@@ -1,12 +1,12 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Date : 2026-11-23
- * Description : Déplacements du robot sur la table : suivre une ligne noire,
- *               rouler tout droit jusqu'à une ligne (avec un léger biais vers
- *               l'intérieur), pivoter jusqu'à une ligne ou pendant une durée,
- *               et pivoter en cherchant un poteau. En mode miroir
- *               (setMirrored), le côté des pivots et du biais est inversé ;
- *               le suivi de ligne ne l'est pas.
+ * Date : 2026-11-24
+ * Description : Déplacements du robot sur la table : suivre une ligne noire
+ *               (centrée ou sur un côté du capteur), rouler ou pivoter jusqu'à
+ *               une ligne ou pendant une durée, et pivoter en cherchant un poteau.
+ *               En mode miroir, la gauche et la droite sont inversées dans les
+ *               pivots et dans les positions de ligne demandées (cible, côté
+ *               suivi) ; ce que le capteur voit n'est jamais inversé.
  *               Chaque méthode qui attend un événement a un délai maximal
  *               et le signale si l'événement n'arrive pas.
  * Matériel : roues (voir Wheel), Maker Line (voir LineSensor),
@@ -28,24 +28,26 @@ public:
     Navigator(Wheel& leftWheel, Wheel& rightWheel,
               LineSensor& lineSensor, DistanceSensor& distanceSensor);
 
-    void setMirrored(bool isMirrored);
+    void mirror(bool isMirrored);
+
     void setSpeed(uint8_t speedPercent);
     void setPivotSpeed(uint8_t pivotSpeedPercent);
 
-    bool followLineUntil(LinePosition target);
-    bool driveUntilLine();
     void driveFor(uint16_t durationMs);
-    bool find(Side side);
-    bool turnUntilLine(Side side);
     void turnFor(Side side, uint16_t durationMs);
-    ScanResult scanForPole(Side side);
+
+    bool driveUntil(LinePosition target = LinePosition::ANY);
+    bool turnUntil(Side side, LinePosition target = LinePosition::ANY);
+
+    bool followUntil(LinePosition target, LinePosition linePlacement = LinePosition::CENTER);
+
+    ScanResult scanForPole();
     void stop();
 
 private:
-    Side applyMirror(Side side);
     void drive(uint8_t leftPercent, uint8_t rightPercent);
     void pivot(Side side);
-    void correct(LinePosition position);
+    void correct(LinePosition position, LinePosition linePlacement);
 
     Wheel& leftWheel;
     Wheel& rightWheel;

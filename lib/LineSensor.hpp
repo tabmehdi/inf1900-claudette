@@ -22,9 +22,9 @@ enum class LinePosition : uint8_t {
     CORNER_LEFT,   // D1 D2 D3, ou D1 à D4 : la ligne tourne à gauche
     CORNER_RIGHT,  // D3 D4 D5, ou D2 à D5 : la ligne tourne à droite
     CROSSING,      // D1 à D5 : ligne perpendiculaire
-    UNKNOWN        // autre motif (bruit)
+    UNKNOWN,       // autre motif (bruit)
+    ANY            // jamais retourné par le capteur : cible « n'importe quelle ligne »
 };
-
 class LineSensor {
 public:
     LineSensor(volatile uint8_t* ddr, volatile uint8_t* pinRegister, uint8_t firstPin);

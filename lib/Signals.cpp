@@ -1,6 +1,6 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Date : 2026-11-23
+ * Date : 2026-11-24
  * Description : Implémentation de Signals (voir Signals.hpp).
  */
 
@@ -12,12 +12,30 @@ Signals::Signals(LED& led, Sound& sound)
 {
 }
 
+void Signals::confirmChoice(Color color)
+{
+    // Confirmation d'un choix (énoncé) : DEL à 4 Hz pendant 2 s, soit 8 fois 125 ms.
+    blink(color, 125, 8);
+}
+
+void Signals::showReady()
+{
+    // Un seul cycle d'ambre (10 ms) : à appeler en boucle pour garder la DEL ambre.
+    led.setColor(Color::AMBER);
+}
+
 void Signals::pole(bool isPoleFound)
 {
-    // Séquence de l'énoncé : attendre 1 s, 3 sons (aigus si poteau, graves sinon),
-    // DEL à 4 Hz pendant 2 s (8 clignotements de 125 ms), puis attendre 2 s.
+    // Séquence de l'énoncé : attendre 1 s, 3 sons de 500 ms séparés de 250 ms
+    // (aigus si poteau, graves sinon), DEL à 4 Hz pendant 2 s, puis attendre 2 s.
     Delay::wait(1000);
-    playBeeps(isPoleFound ? Note::A5 : Note::A3);
+    Note note = isPoleFound ? Note::A5 : Note::A3;
+    for (uint8_t i = 0; i < 3; i++) {
+        sound.play(note, 500);
+        if (i < 2) {
+            Delay::wait(250);
+        }
+    }
     blink(isPoleFound ? Color::GREEN : Color::RED, 125, 8);
     Delay::wait(2000);
 }
@@ -31,11 +49,6 @@ void Signals::failedStep(uint8_t step)
     }
 }
 
-void Signals::ready()
-{
-    led.setColor(Color::GREEN);
-}
-
 void Signals::off()
 {
     led.setColor(Color::NONE);
@@ -44,22 +57,7 @@ void Signals::off()
 void Signals::blink(Color color, uint16_t halfPeriodMs, uint8_t count)
 {
     for (uint8_t i = 0; i < count; i++) {
-        led.setColor(color);
+        led.setColor(color, halfPeriodMs);   // allumée pendant halfPeriodMs, puis éteinte
         Delay::wait(halfPeriodMs);
-        led.setColor(Color::NONE);
-        Delay::wait(halfPeriodMs);
-    }
-}
-
-void Signals::playBeeps(Note note)
-{
-    // 3 sons de 500 ms séparés de 250 ms (énoncé)
-    for (uint8_t i = 0; i < 3; i++) {
-        sound.play(note);
-        Delay::wait(500);
-        sound.stop();
-        if (i < 2) {
-            Delay::wait(250);
-        }
     }
 }
