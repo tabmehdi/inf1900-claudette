@@ -1,6 +1,6 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Date : 2026-11-03
+ * Date : 2026-11-24
  * Description : Implémentation de LineSensor (voir LineSensor.hpp).
  */
 
@@ -24,6 +24,41 @@ LinePosition LineSensor::getPosition()
 LinePosition LineSensor::getLastKnownPosition()
 {
     return lastKnownPosition;
+}
+
+bool LineSensor::isTargetReached(LinePosition position, LinePosition target)
+{
+    // ANY : n'importe quelle ligne, c'est-à-dire tout sauf rien (LOST) ou du bruit (UNKNOWN).
+    if (target == LinePosition::ANY) {
+        return position != LinePosition::LOST && position != LinePosition::UNKNOWN;
+    }
+    return position == target;
+}
+
+int8_t LineSensor::toOffset(LinePosition position)
+{
+    // Position de la ligne sous le capteur, de la gauche (-2) à la droite (+2).
+    switch (position) {
+        case LinePosition::FAR_LEFT:     return -2;
+        case LinePosition::SLIGHT_LEFT:  return -1;
+        case LinePosition::SLIGHT_RIGHT: return 1;
+        case LinePosition::FAR_RIGHT:    return 2;
+        default:                         return 0;   // CENTER, coins, croisement, bruit
+    }
+}
+
+LinePosition LineSensor::mirrored(LinePosition position)
+{
+    // En miroir, la gauche et la droite du capteur s'échangent.
+    switch (position) {
+        case LinePosition::SLIGHT_LEFT:  return LinePosition::SLIGHT_RIGHT;
+        case LinePosition::SLIGHT_RIGHT: return LinePosition::SLIGHT_LEFT;
+        case LinePosition::FAR_LEFT:     return LinePosition::FAR_RIGHT;
+        case LinePosition::FAR_RIGHT:    return LinePosition::FAR_LEFT;
+        case LinePosition::CORNER_LEFT:  return LinePosition::CORNER_RIGHT;
+        case LinePosition::CORNER_RIGHT: return LinePosition::CORNER_LEFT;
+        default:                         return position;   // CENTER, LOST, CROSSING, ANY…
+    }
 }
 
 uint8_t LineSensor::getLineBits()

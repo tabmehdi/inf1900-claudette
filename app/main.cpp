@@ -72,22 +72,44 @@ void detectPole(Navigator& navigator, Signals& signals)
     navigator.followUntil(LinePosition::LOST);   // quitter la ligne actuelle
     navigator.driveUntil();                      // jusqu'à la ligne suivante
     navigator.driveFor(200);                     // la dépasser un peu, capteur encore sur le noir
-    Delay::wait(300);                            // laisser le robot s'immobiliser avant de pivoter
+    Delay::wait(500);                            // laisser le robot s'immobiliser avant de pivoter
 
+    navigator.turnFor(Side::RIGHT, 500);         // commencer le balayage plus près du point vert
     ScanResult result = navigator.scanForPole();
-    signals.pole(result == ScanResult::POLE_FOUND);
+    bool isPoleFound = (result == ScanResult::POLE_FOUND);
+
+    if (!isPoleFound) {
+        navigator.turnFor(Side::LEFT, 1200);      // revenir face au point vert avant le signal (à calibrer)
+    }
+    signals.pole(isPoleFound);
 
     navigator.turnUntil(Side::LEFT);             // revenir sur ses pas
 }
 
 void runFirstLeg(Navigator& navigator)
 {
-    navigator.followUntil(LinePosition::LOST);   // suivre le bras du 2e L jusqu'au bout
-    navigator.driveUntil();                      // tout droit jusqu'au bras vertical du L du milieu
-    navigator.driveFor(300);                     // mettre les roues sur le repère avant de pivoter
-    navigator.turnUntil(Side::LEFT);             // tourner vers l'intérieur
-    navigator.followUntil(LinePosition::LOST);   // suivre la ligne pour s'ajuster
-    navigator.driveUntil();                      // tout droit jusqu'au L du haut
+    navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT); // suivre en gardant la ligne à droite (marge d'un capteur), jusqu'au bout
+    Delay::wait(500); 
+    navigator.turnFor(Side::LEFT, 800); 
+    Delay::wait(500); 
+    navigator.driveUntil(); 
+    Delay::wait(500);                                                      // sauter jusqu'au L suivant
+    navigator.followUntil(LinePosition::CROSSING, LinePosition::FAR_LEFT);   // suivre en gardant la ligne à gauche, jusqu'à 5 capteurs
+    Delay::wait(500); 
+    navigator.turnFor(Side::LEFT, 1300);                                     // quart de tour (90°, durée à calibrer)
+    Delay::wait(500);
+}
+
+void runSecondLeg(Navigator& navigator)
+{
+    navigator.driveFor(500);
+    Delay::wait(500); 
+    navigator.turnFor(Side::LEFT, 500);
+    Delay::wait(500); 
+    navigator.driveUntil();
+    Delay::wait(500); 
+    navigator.followUntil(LinePosition::CROSSING, LinePosition::FAR_RIGHT);
+
 }
 
 int main()
@@ -108,9 +130,16 @@ int main()
     chooseStartAndFinish(whiteButton, interruptButton, signals, start, finish);
     navigator.mirror(start == Corner::B);   // moitié gauche écrite pour un départ en A
 
-    detectPole(navigator, signals);
-    Delay::wait(500);
-    runFirstLeg(navigator);
+    navigator.setSpeed(50);
+    navigator.setPivotSpeed(45);
+
+    //detectPole(navigator, signals);
+    //Delay::wait(500);
+    //runFirstLeg(navigator);
+    //Delay::wait(500);
+    //navigator.driveUntil();
+    //Delay::wait(500);
+    runSecondLeg(navigator);
 
     navigator.stop();
     while (true) {}

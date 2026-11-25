@@ -1,8 +1,10 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
- * Date : 2026-11-03
+ * Date : 2026-11-24
  * Description : Lit le suiveur de ligne Maker Line (5 capteurs numériques)
  *               et indique où se trouve la ligne noire par rapport au robot.
+ *               Fournit aussi des outils sur les positions de ligne : comparer
+ *               à une cible, convertir en décalage et inverser en miroir.
  * Matériel : sorties D1 à D5 du Maker Line sur PA3 à PA7,
  *            D1 = capteur le plus à gauche.
  */
@@ -25,11 +27,16 @@ enum class LinePosition : uint8_t {
     UNKNOWN,       // autre motif (bruit)
     ANY            // jamais retourné par le capteur : cible « n'importe quelle ligne »
 };
+
 class LineSensor {
 public:
     LineSensor(volatile uint8_t* ddr, volatile uint8_t* pinRegister, uint8_t firstPin);
     LinePosition getPosition();
     LinePosition getLastKnownPosition();
+
+    static bool isTargetReached(LinePosition position, LinePosition target);
+    static int8_t toOffset(LinePosition position);
+    static LinePosition mirrored(LinePosition position);
 
 private:
     uint8_t getLineBits();
