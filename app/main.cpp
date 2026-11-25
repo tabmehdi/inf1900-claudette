@@ -114,9 +114,7 @@ void runSecondLeg(Navigator& navigator)
     Delay::wait(500); 
     navigator.driveUntil();
     Delay::wait(500); 
-    navigator.followUntil(LinePosition::CROSSING, LinePosition::FAR_RIGHT);
-    Delay::wait(500); 
-    navigator.driveUntil(LinePosition::LOST);
+    navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
     Delay::wait(500);
     navigator.driveUntil();
     Delay::wait(500);
@@ -133,14 +131,13 @@ void enterParking(Navigator& navigator)
     Delay::wait(500);
     navigator.driveUntil(); // avancer jusqu'a atteindre l'arête du carré
     Delay::wait(500); 
-    navigator.driveFor(1200); // se retirer de la ligne. 
+    navigator.driveFor(2000); // se retirer de la ligne. 
     Delay::wait(500);
-    navigator.turnUntil(Side::RIGHT);
     navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT); // suivre CENTER jusqu'a l'arête opposée
     Delay::wait(500);
-    navigator.turnFor(Side::LEFT, 900); // CALIBRER.
+    navigator.turnFor(Side::LEFT, 1100); // CALIBRER.
     Delay::wait(500);
-    navigator.driveFor(1300); // CALIBRER.
+    navigator.driveFor(1800); // CALIBRER.
 }
 
 int main()
@@ -174,6 +171,7 @@ int main()
     navigator.turnFor(Side::LEFT, 900);
     navigator.driveUntil(LinePosition::LOST);
     navigator.driveUntil();                     // TRANFERT
+    Delay::wait(500);
 
     runSecondLeg(navigator);
     navigator.mirror(!navigator.getMirrored());
