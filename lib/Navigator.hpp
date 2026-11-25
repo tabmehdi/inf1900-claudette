@@ -41,6 +41,7 @@ public:
     void turnFor(Side side, uint16_t durationMs);
     ScanResult scanForPole();
     void stop();
+    bool getMirrored();
 
 private:
     enum class Motion : uint8_t { STOPPED, FORWARD, PIVOT_LEFT, PIVOT_RIGHT };

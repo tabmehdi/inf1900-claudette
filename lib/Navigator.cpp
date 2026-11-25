@@ -8,7 +8,7 @@
 #include "Delay.hpp"
 
 namespace {
-constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 95;  // vitesse de la roue droite par rapport à la gauche (à calibrer au besoin)
+constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 100;  // vitesse de la roue droite par rapport à la gauche (à calibrer au besoin)
 constexpr uint16_t LOOP_PERIOD_MS = 5;              // période de lecture du suiveur de ligne
 constexpr uint16_t TIMEOUT_MS = 10000;              // délai maximal avant d'abandonner une action
 }
@@ -25,6 +25,11 @@ Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
 void Navigator::mirror(bool isMirrored)
 {
     this->isMirrored = isMirrored;
+}
+
+bool Navigator::getMirrored()
+{
+    return isMirrored;
 }
 
 void Navigator::setSpeed(uint8_t speedPercent)
