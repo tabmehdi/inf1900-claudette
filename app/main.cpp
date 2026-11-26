@@ -102,7 +102,7 @@ void runFirstLeg(Navigator& navigator)
     Delay::wait(500); 
     navigator.driveUntil(); 
     Delay::wait(500);                                                      // sauter jusqu'au L suivant
-    navigator.followUntil(LinePosition::CROSSING, LinePosition::FAR_LEFT);   // suivre en gardant la ligne à gauche, jusqu'à 5 capteurs
+    navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);   // suivre en gardant la ligne à gauche, jusqu'à 5 capteurs
     Delay::wait(500); 
 }
 
@@ -125,15 +125,24 @@ void runSecondLeg(Navigator& navigator)
     navigator.turnFor(Side::RIGHT, 500);
 }
 
-void enterParking(Navigator& navigator)
+void enterParking(Navigator& navigator, LineSensor& lineSensor)
 {
     navigator.driveUntil(LinePosition::LOST);
     Delay::wait(500);
     navigator.driveUntil(); // avancer jusqu'a atteindre l'arête du carré
-    Delay::wait(500); 
-    navigator.driveFor(2000); // se retirer de la ligne. 
     Delay::wait(500);
-    navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT); // suivre CENTER jusqu'a l'arête opposée
+    navigator.driveFor(800); // se retirer de la ligne.
+    Delay::wait(500);
+
+    // Si un capteur touche déjà la ligne à suivre, ne pas tourner:
+    // turnUntil attendrait LOST et nous sortirait de la ligne.
+    if (lineSensor.getPosition() == LinePosition::LOST)
+    {
+        navigator.turnUntil(Side::RIGHT);
+        Delay::wait(500);
+    }
+
+    navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT); // suivre jusqu'a l'arête opposée
     Delay::wait(500);
     navigator.turnFor(Side::LEFT, 1100); // CALIBRER.
     Delay::wait(500);
@@ -158,7 +167,7 @@ int main()
     chooseStartAndFinish(whiteButton, interruptButton, signals, start, finish);
     navigator.mirror(start == Corner::B);   // moitié gauche écrite pour un départ en A
 
-    navigator.setSpeed(50);
+    navigator.setSpeed(60);
     navigator.setPivotSpeed(50);
 
     approachScanPosition(navigator);
@@ -182,7 +191,7 @@ int main()
 
     runFirstLeg(navigator);
 
-    enterParking(navigator);
+    enterParking(navigator, lineSensor);
 
     
     navigator.stop();
