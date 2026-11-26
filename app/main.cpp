@@ -149,6 +149,65 @@ void enterParking(Navigator& navigator, LineSensor& lineSensor)
     navigator.driveFor(1800); // CALIBRER.
 }
 
+void exitParkingLong(Navigator& navigator, LineSensor& lineSensor, Corner startCorner, Corner finishCorner)
+{
+    bool isDiagonalPath = (startCorner == Corner::A && finishCorner == Corner::C)
+                       || (startCorner == Corner::B && finishCorner == Corner::D);
+
+    navigator.driveUntil();                                                    // avancer jusqu'à la ligne
+    Delay::wait(500);
+
+    if (isDiagonalPath)
+    {
+        uint8_t targetCorners = 2;
+        for (uint8_t cornerCount = 0; cornerCount < targetCorners; cornerCount++)
+        {
+            navigator.followUntil(LinePosition::LOST, LinePosition::FAR_LEFT); // ligne gardée à gauche
+            Delay::wait(500);
+            navigator.driveFor(600);                                           // dépasser le coin (à calibrer)
+            Delay::wait(500);
+
+            // Si un capteur touche déjà la ligne, ne pas tourner :
+            // turnUntil attendrait LOST et nous sortirait de la ligne.
+            if (lineSensor.getPosition() == LinePosition::LOST)
+            {
+                navigator.turnUntil(Side::RIGHT, LinePosition::FAR_LEFT);      // revenir sur la ligne, qui finit à gauche
+                Delay::wait(500);
+            }
+        }
+        navigator.followUntil(LinePosition::LOST, LinePosition::FAR_LEFT);
+        Delay::wait(500);
+    }
+    else
+    {
+        navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);  // suivre, ligne gardée à gauche, jusqu'au bout
+        Delay::wait(500);
+        navigator.driveFor(1000);                                              // dépasser le bout de la ligne (à calibrer)
+        Delay::wait(500);
+        navigator.turnUntil(Side::LEFT, LinePosition::CENTER);                 // demi-tour jusqu'à retrouver la même ligne
+        Delay::wait(500);
+        navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT); // la suivre dans l'autre sens
+        Delay::wait(500);
+    }
+
+    // Fin : traverser jusqu'au L, puis le suivre.
+    // On tourne toujours à droite pour prendre la bonne branche du L ;
+    // après la diagonale (L symétrique), la ligne est gardée à gauche.
+    LinePosition endPlacement = isDiagonalPath ? LinePosition::SLIGHT_LEFT : LinePosition::SLIGHT_RIGHT;
+
+    navigator.driveUntil();
+    Delay::wait(500);
+    navigator.driveFor(400);
+    Delay::wait(500);
+    if (lineSensor.getPosition() == LinePosition::LOST)
+    {
+        navigator.turnUntil(Side::RIGHT, endPlacement);
+        Delay::wait(500);
+    }
+    navigator.followUntil(LinePosition::LOST, endPlacement);
+    Delay::wait(500);
+}
+
 int main()
 {
     Button whiteButton(&DDRD, &PIND, PD3, LOW);
@@ -170,29 +229,30 @@ int main()
     navigator.setSpeed(60);
     navigator.setPivotSpeed(50);
 
-    approachScanPosition(navigator);
-    detectPole(navigator, signals);
-    Delay::wait(500);
+    // approachScanPosition(navigator);
+    // detectPole(navigator, signals);
+    // Delay::wait(500);
 
-    runFirstLeg(navigator);
-    Delay::wait(500);
+    // runFirstLeg(navigator);
+    // Delay::wait(500);
 
-    navigator.turnFor(Side::LEFT, 900);
-    navigator.driveUntil(LinePosition::LOST);
-    navigator.driveUntil();                     // TRANFERT
-    Delay::wait(500);
+    // navigator.turnFor(Side::LEFT, 900);
+    // navigator.driveUntil(LinePosition::LOST);
+    // navigator.driveUntil();                     // TRANFERT
+    // Delay::wait(500);
 
-    runSecondLeg(navigator);
-    navigator.mirror(!navigator.getMirrored());
-    Delay::wait(500);
+    // runSecondLeg(navigator);
+    // navigator.mirror(!navigator.getMirrored());
+    // Delay::wait(500);
 
-    detectPole(navigator, signals);
-    Delay::wait(500);
+    // detectPole(navigator, signals);
+    // Delay::wait(500);
 
-    runFirstLeg(navigator);
+    // runFirstLeg(navigator);
 
-    enterParking(navigator, lineSensor);
+    // enterParking(navigator, lineSensor);
 
+    exitParkingLong(navigator, lineSensor, start, finish);
     
     navigator.stop();
     while (true) {}
