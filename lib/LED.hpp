@@ -1,9 +1,7 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Contrôle de la DEL bicolore (rouge/verte) de la carte mère.
- * Matériel : DEL bicolore sur deux broches de sortie au choix (ex. PA0 vert, PA1 rouge).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Contrôle de la DEL bicolore (rouge/verte) de la carte mère.
+// Matériel : DEL bicolore sur deux broches de sortie au choix (ex. PA0 vert, PA1 rouge).
 
 #pragma once
 #include <avr/io.h>
@@ -19,7 +17,7 @@ public:
 private:
     static constexpr uint8_t AMBER_DELAY_MS = 5;
 
-    volatile uint8_t* port;
-    uint8_t greenPin;
-    uint8_t redPin;
+    volatile uint8_t* port_;
+    uint8_t greenPin_;
+    uint8_t redPin_;
 };

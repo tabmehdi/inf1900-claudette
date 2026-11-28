@@ -1,9 +1,7 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Génération d'un signal PWM matériel avec la minuterie 0.
- * Matériel : sorties OC0A (PB3) et OC0B (PB4) de la minuterie 0.
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Génération d'un signal PWM matériel avec la minuterie 0.
+// Matériel : sorties OC0A (PB3) et OC0B (PB4) de la minuterie 0.
 
 #pragma once
 #include <avr/io.h>
@@ -17,5 +15,5 @@ public:
     void setDutyCycle(uint8_t percent);
 
 private:
-    Channel channel;
+    Channel channel_;
 };

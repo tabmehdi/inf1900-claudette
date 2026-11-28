@@ -1,10 +1,8 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-26
- * Description : Messages de débogage par UART, envoyés seulement avec « make debug » (-DDEBUG).
- *               Sans DEBUG, les macros deviennent du code mort retiré par le compilateur.
- * Matériel : voir UART : RXD0 (PD0) et TXD0 (PD1).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-26
+// Description : Messages de débogage par UART, envoyés seulement avec « make debug » (-DDEBUG).
+//               Sans DEBUG, les macros deviennent du code mort retiré par le compilateur.
+// Matériel : voir UART : RXD0 (PD0) et TXD0 (PD1).
 
 #pragma once
 #include <stdint.h>

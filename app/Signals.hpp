@@ -1,11 +1,9 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-11-24
- * Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve :
- *               confirmation d'un choix, état prêt, détection de poteau,
- *               stationnement et arrivée.
- * Matériel : DEL (voir LED), piézo (voir Sound).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-11-24
+// Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve :
+//               confirmation d'un choix, état prêt, détection de poteau,
+//               stationnement et arrivée.
+// Matériel : DEL (voir LED), piézo (voir Sound).
 
 #pragma once
 
@@ -22,12 +20,12 @@ public:
     void ready(Button& interruptButton);
     void pole(bool isPoleFound);
     void parking(Button& interrupt);
-    void arrival(uint8_t poleCount);
+    void arrival(uint8_t nPoles);
     void off();
 
 private:
-    void blink(Color color, uint16_t halfPeriodMs, uint8_t count);
+    void blink(Color color, uint16_t halfPeriodMs, uint8_t nBlinks);
 
-    LED& led;
-    Sound& sound;
+    LED& led_;
+    Sound& sound_;
 };

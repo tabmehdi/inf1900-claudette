@@ -1,10 +1,8 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Lecture d'un bouton-poussoir avec anti-rebond.
- * Matériel : bouton-poussoir sur une broche d'entrée au choix, actif haut ou actif bas
- *            (ex. Interrupt PD2, bouton blanc PD3).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Lecture d'un bouton-poussoir avec anti-rebond.
+// Matériel : bouton-poussoir sur une broche d'entrée au choix, actif haut ou actif bas
+//            (ex. Interrupt PD2, bouton blanc PD3).
 
 #pragma once
 #include <avr/io.h>
@@ -24,8 +22,8 @@ private:
 
     static constexpr uint8_t DEBOUNCE_DELAY_MS = 10;
 
-    volatile uint8_t* pinRegister;
-    uint8_t pin;
-    ActiveLevel activeLevel;
-    bool pressed;
+    volatile uint8_t* pinRegister_;
+    uint8_t pin_;
+    ActiveLevel activeLevel_;
+    bool isPressed_;
 };

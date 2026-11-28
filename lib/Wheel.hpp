@@ -1,10 +1,8 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H.
- * Matériel : pont en H : direction sur une broche de sortie au choix (ex. PB2, PB5),
- *            vitesse sur OC0A (PB3) ou OC0B (PB4).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Contrôle d'une roue du robot (direction et vitesse) par le pont en H.
+// Matériel : pont en H : direction sur une broche de sortie au choix (ex. PB2, PB5),
+//            vitesse sur OC0A (PB3) ou OC0B (PB4).
 
 #pragma once
 #include <avr/io.h>
@@ -21,7 +19,7 @@ public:
     void stop();
 
 private:
-    PWM pwm;
-    volatile uint8_t* port;
-    uint8_t directionPin;
+    PWM pwm_;
+    volatile uint8_t* port_;
+    uint8_t directionPin_;
 };

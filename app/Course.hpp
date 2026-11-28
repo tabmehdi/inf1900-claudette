@@ -1,12 +1,10 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-11-28
- * Description : Parcours complet de l'épreuve : choix du départ et de l'arrivée,
- *               détection des poteaux, tronçons, transfert, stationnement et arrivée.
- *               Les tronçons sont écrits pour un départ en A ; le mode miroir de
- *               Navigator les adapte à un départ en B.
- * Matériel : voir Navigator, Signals et Button.
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-11-28
+// Description : Parcours complet de l'épreuve : choix du départ et de l'arrivée,
+//               détection des poteaux, tronçons, transfert, stationnement et arrivée.
+//               Les tronçons sont écrits pour un départ en A ; le mode miroir de
+//               Navigator les adapte à un départ en B.
+// Matériel : voir Navigator, Signals et Button.
 
 #pragma once
 
@@ -34,11 +32,11 @@ private:
     void enterParking();
     void exitParking();
 
-    Navigator& navigator;
-    Signals& signals;
-    Button& whiteButton;
-    Button& interruptButton;
-    Corner start;
-    Corner finish;
-    uint8_t poleCount;
+    Navigator& navigator_;
+    Signals& signals_;
+    Button& whiteButton_;
+    Button& interruptButton_;
+    Corner start_;
+    Corner finish_;
+    uint8_t nPoles_;
 };

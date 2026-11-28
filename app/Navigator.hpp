@@ -1,20 +1,18 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-11-25
- * Description : Déplacements du robot sur la table : suivre une ligne noire
- *               (centrée ou sur un côté du capteur), rouler (vers l'avant ou
- *               vers l'arrière) ou pivoter jusqu'à une ligne ou pendant une durée,
- *               et pivoter en cherchant un poteau.
- *               Chaque pivot démarre par une courte impulsion à pleine puissance,
- *               et chaque arrêt freine activement le robot (impulsion inverse).
- *               En mode miroir, la gauche et la droite sont inversées dans les
- *               pivots et dans les positions de ligne demandées (cible, côté
- *               suivi) ; ce que le capteur voit n'est jamais inversé.
- *               Chaque méthode qui attend un événement a un délai maximal
- *               et le signale si l'événement n'arrive pas.
- * Matériel : roues (voir Wheel), Maker Line (voir LineSensor),
- *            capteur de distance (voir DistanceSensor).
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-11-25
+// Description : Déplacements du robot sur la table : suivre une ligne noire
+//               (centrée ou sur un côté du capteur), rouler (vers l'avant ou
+//               vers l'arrière) ou pivoter jusqu'à une ligne ou pendant une durée,
+//               et pivoter en cherchant un poteau.
+//               Chaque pivot démarre par une courte impulsion à pleine puissance,
+//               et chaque arrêt freine activement le robot (impulsion inverse).
+//               En mode miroir, la gauche et la droite sont inversées dans les
+//               pivots et dans les positions de ligne demandées (cible, côté
+//               suivi) ; ce que le capteur voit n'est jamais inversé.
+//               Chaque méthode qui attend un événement a un délai maximal
+//               et le signale si l'événement n'arrive pas.
+// Matériel : roues (voir Wheel), Maker Line (voir LineSensor),
+//            capteur de distance (voir DistanceSensor).
 
 #pragma once
 
@@ -50,12 +48,12 @@ private:
     void pivot(Side side);
     void correct(LinePosition position, LinePosition linePlacement);
 
-    Wheel& leftWheel;
-    Wheel& rightWheel;
-    LineSensor& lineSensor;
-    DistanceSensor& distanceSensor;
-    bool isMirrored;
-    uint8_t speedPercent;
-    uint8_t pivotSpeedPercent;
-    Motion lastMotion;
+    Wheel& leftWheel_;
+    Wheel& rightWheel_;
+    LineSensor& lineSensor_;
+    DistanceSensor& distanceSensor_;
+    bool isMirrored_;
+    uint8_t speedPercent_;
+    uint8_t pivotSpeedPercent_;
+    Motion lastMotion_;
 };

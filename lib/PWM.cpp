@@ -1,9 +1,7 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Génération d'un signal PWM matériel avec la minuterie 0.
- * Matériel : voir PWM.hpp.
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Génération d'un signal PWM matériel avec la minuterie 0.
+// Matériel : voir PWM.hpp.
 
 #include "PWM.hpp"
 
@@ -18,7 +16,8 @@ constexpr uint8_t MAX_PERCENT = 100;
 constexpr uint8_t TIMER_TOP = 255;
 }
 
-PWM::PWM(Channel channel) : channel(channel) {
+
+PWM::PWM(Channel channel) : channel_(channel) {
     // TCCR0A : PWM phase correcte 8 bits (WGM00), TOP = 0xFF.
     // COM0x1 : sortie non inversée, activée seulement pour le canal utilisé.
     if (channel == Channel::A) {
@@ -35,6 +34,7 @@ PWM::PWM(Channel channel) : channel(channel) {
     setDutyCycle(0);
 }
 
+
 void PWM::setDutyCycle(uint8_t percent) {
     if (percent > MAX_PERCENT) {
         percent = MAX_PERCENT;
@@ -42,7 +42,7 @@ void PWM::setDutyCycle(uint8_t percent) {
 
     const uint8_t compareValue = static_cast<uint16_t>(percent) * TIMER_TOP / MAX_PERCENT;
 
-    if (channel == Channel::A) {
+    if (channel_ == Channel::A) {
         OCR0A = compareValue;
     } else {
         OCR0B = compareValue;

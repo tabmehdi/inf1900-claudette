@@ -1,14 +1,12 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-11-03
- * Description : Joue une note sur le piézo avec le timer1 en mode CTC.
- *               Le fil rouge est imposé sur OC1A (PD5) ; le fil noir va sur une broche au choix, maintenue à 0 V.
- *               Sans durée, le son joue sans bloquer le programme jusqu'à l'appel de stop().
- *               Avec une durée, play() attend (avec Delay, timer2) puis arrête le son.
- *               Utilise le timer1 : ne pas utiliser Sound et Timer dans le même programme.
- * Matériel : piézo : fil rouge sur OC1A (PD5), fil noir sur une broche de sortie
- *            au choix (ex. PD4) ; minuterie 1.
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-11-03
+// Description : Joue une note sur le piézo avec la minuterie 1 en mode CTC.
+//               Le fil rouge est imposé sur OC1A (PD5) ; le fil noir va sur une broche au choix, maintenue à 0 V.
+//               Sans durée, le son joue sans bloquer le programme jusqu'à l'appel de stop().
+//               Avec une durée, play() attend (avec Delay, minuterie 2) puis arrête le son.
+//               Utilise la minuterie 1 : ne pas utiliser Sound et Timer dans le même programme.
+// Matériel : piézo : fil rouge sur OC1A (PD5), fil noir sur une broche de sortie
+//            au choix (ex. PD4) ; minuterie 1.
 
 #pragma once
 #include <stdint.h>

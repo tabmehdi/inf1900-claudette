@@ -1,22 +1,21 @@
-/*
- * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
- * Date : 2026-10-23
- * Description : Lecture d'un bouton-poussoir avec anti-rebond.
- * Matériel : voir Button.hpp.
- */
+// Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
+// Date : 2026-10-23
+// Description : Lecture d'un bouton-poussoir avec anti-rebond.
+// Matériel : voir Button.hpp.
 
 #include "Delay.hpp"
 #include "Button.hpp"
 
 Button::Button(volatile uint8_t* ddr, volatile uint8_t* pinRegister, uint8_t pin,
                ActiveLevel activeLevel)
-    : pinRegister(pinRegister), pin(pin), activeLevel(activeLevel) {
+    : pinRegister_(pinRegister), pin_(pin), activeLevel_(activeLevel) {
     *ddr &= ~(1 << pin);
-    pressed = isPinActive();
+    isPressed_ = isPinActive();
 }
 
+
 bool Button::isPressed() {
-    if (pressed || !isPinActive()) {
+    if (isPressed_ || !isPinActive()) {
         return false;
     }
 
@@ -26,12 +25,13 @@ bool Button::isPressed() {
         return false;
     }
 
-    pressed = true;
+    isPressed_ = true;
     return true;
 }
 
+
 bool Button::isReleased() {
-    if (!pressed || isPinActive()) {
+    if (!isPressed_ || isPinActive()) {
         return false;
     }
 
@@ -41,13 +41,14 @@ bool Button::isReleased() {
         return false;
     }
 
-    pressed = false;
+    isPressed_ = false;
     return true;
 }
+
 
 bool Button::isPinActive() const {
     // Vrai si la broche est au niveau qui signifie « appuyé » :
     // haut pour un bouton actif haut, bas pour un bouton actif bas.
-    bool isPinHigh = (*pinRegister & (1 << pin)) != 0;
-    return isPinHigh == (activeLevel == ActiveLevel::HIGH);
+    bool isPinHigh = (*pinRegister_ & (1 << pin_)) != 0;
+    return isPinHigh == (activeLevel_ == ActiveLevel::HIGH);
 }
