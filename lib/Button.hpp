@@ -9,7 +9,7 @@
 #pragma once
 #include <avr/io.h>
 
-enum ActiveLevel { LOW, HIGH };
+enum class ActiveLevel : uint8_t { LOW, HIGH };
 
 class Button {
 public:
@@ -20,6 +20,8 @@ public:
     bool isReleased();
 
 private:
+    bool isPinActive() const;
+
     static constexpr uint8_t DEBOUNCE_DELAY_MS = 10;
 
     volatile uint8_t* pinRegister;

@@ -10,7 +10,7 @@
 #include <avr/io.h>
 #include "PWM.hpp"
 
-enum class Direction { FORWARD, BACKWARD };
+enum class Direction : uint8_t { FORWARD, BACKWARD };
 
 class Wheel {
 public:

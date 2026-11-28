@@ -22,11 +22,11 @@ Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
       lastMotion(Motion::STOPPED) {
 }
 
-void Navigator::mirror(bool isMirrored) {
-    this->isMirrored = isMirrored;
+void Navigator::mirror(bool isEnabled) {
+    isMirrored = isEnabled;
 }
 
-bool Navigator::getMirrored() {
+bool Navigator::getMirrored() const {
     return isMirrored;
 }
 
@@ -124,7 +124,7 @@ ScanResult Navigator::scanForPole() {
         }
 
         loopCount++;
-        if (loopCount == 10) {
+        if (loopCount == 10) {   // 10 tours × 5 ms = une mesure de distance toutes les 50 ms (le capteur en produit une toutes les ~40 ms)
             loopCount = 0;
             if (distanceSensor.isObjectDetected()) {
                 stop();

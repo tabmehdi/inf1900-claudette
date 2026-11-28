@@ -32,7 +32,7 @@ class LineSensor {
 public:
     LineSensor(volatile uint8_t* ddr, volatile uint8_t* pinRegister, uint8_t firstPin);
     LinePosition getPosition();
-    LinePosition getLastKnownPosition();
+    LinePosition getLastKnownPosition() const;
 
     static bool isTargetReached(LinePosition position, LinePosition target);
     static int8_t toOffset(LinePosition position);

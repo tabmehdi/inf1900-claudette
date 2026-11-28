@@ -16,11 +16,12 @@
 class DistanceSensor {
 public:
     DistanceSensor(uint8_t pin);
-    uint16_t read();
     bool isObjectDetected();   // ajoute une mesure ; appeler toutes les ~50 ms
     void reset();              // vide la moyenne, au début de chaque balayage
 
 private:
+    uint16_t read();
+
     static constexpr uint8_t WINDOW_SIZE = 4;   // taille du tableau : doit être dans le .hpp
 
     can converter;

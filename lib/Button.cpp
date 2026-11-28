@@ -12,25 +12,17 @@ Button::Button(volatile uint8_t* ddr, volatile uint8_t* pinRegister, uint8_t pin
                ActiveLevel activeLevel)
     : pinRegister(pinRegister), pin(pin), activeLevel(activeLevel) {
     *ddr &= ~(1 << pin);
-    const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
-    pressed = (pinIsHigh && activeLevel == HIGH) ||
-              (!pinIsHigh && activeLevel == LOW);
+    pressed = isPinActive();
 }
 
 bool Button::isPressed() {
-    const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
-    const bool pinIsActive = (pinIsHigh && activeLevel == HIGH) ||
-                             (!pinIsHigh && activeLevel == LOW);
-    if (pressed || !pinIsActive) {
+    if (pressed || !isPinActive()) {
         return false;
     }
 
+    // Anti-rebond : l'appui n'est accepté que s'il dure encore après le délai.
     Delay::wait(DEBOUNCE_DELAY_MS);
-    const bool pinIsHighAfterDebounce = (*pinRegister & (1 << pin)) != 0;
-    const bool pinIsActiveAfterDebounce =
-        (pinIsHighAfterDebounce && activeLevel == HIGH) ||
-        (!pinIsHighAfterDebounce && activeLevel == LOW);
-    if (!pinIsActiveAfterDebounce) {
+    if (!isPinActive()) {
         return false;
     }
 
@@ -39,22 +31,23 @@ bool Button::isPressed() {
 }
 
 bool Button::isReleased() {
-    const bool pinIsHigh = (*pinRegister & (1 << pin)) != 0;
-    const bool pinIsActive = (pinIsHigh && activeLevel == HIGH) ||
-                             (!pinIsHigh && activeLevel == LOW);
-    if (!pressed || pinIsActive) {
+    if (!pressed || isPinActive()) {
         return false;
     }
 
+    // Anti-rebond : le relâchement n'est accepté que s'il dure encore après le délai.
     Delay::wait(DEBOUNCE_DELAY_MS);
-    const bool pinIsHighAfterDebounce = (*pinRegister & (1 << pin)) != 0;
-    const bool pinIsActiveAfterDebounce =
-        (pinIsHighAfterDebounce && activeLevel == HIGH) ||
-        (!pinIsHighAfterDebounce && activeLevel == LOW);
-    if (pinIsActiveAfterDebounce) {
+    if (isPinActive()) {
         return false;
     }
 
     pressed = false;
     return true;
+}
+
+bool Button::isPinActive() const {
+    // Vrai si la broche est au niveau qui signifie « appuyé » :
+    // haut pour un bouton actif haut, bas pour un bouton actif bas.
+    bool isPinHigh = (*pinRegister & (1 << pin)) != 0;
+    return isPinHigh == (activeLevel == ActiveLevel::HIGH);
 }

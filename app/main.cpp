@@ -23,8 +23,8 @@
 #include "Course.hpp"
 
 int main() {
-    Button whiteButton(&DDRD, &PIND, PD3, LOW);
-    Button interruptButton(&DDRD, &PIND, PD2, HIGH);
+    Button whiteButton(&DDRD, &PIND, PD3, ActiveLevel::LOW);
+    Button interruptButton(&DDRD, &PIND, PD2, ActiveLevel::HIGH);
     LED led(&DDRA, &PORTA, PA0, PA1);
     Sound sound(&DDRD, &PORTD, PD4);
     Wheel leftWheel(Channel::A, &DDRB, &PORTB, PB2);

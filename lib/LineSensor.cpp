@@ -20,7 +20,7 @@ LinePosition LineSensor::getPosition() {
     return position;
 }
 
-LinePosition LineSensor::getLastKnownPosition() {
+LinePosition LineSensor::getLastKnownPosition() const {
     return lastKnownPosition;
 }
 

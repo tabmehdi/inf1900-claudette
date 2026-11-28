@@ -8,7 +8,7 @@
 #pragma once
 #include <avr/io.h>
 
-enum class Color { NONE, RED, GREEN, AMBER };
+enum class Color : uint8_t { NONE, RED, GREEN, AMBER };
 
 class LED {
 public:

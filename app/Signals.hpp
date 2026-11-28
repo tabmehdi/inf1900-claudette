@@ -23,7 +23,6 @@ public:
     void pole(bool isPoleFound);
     void parking(Button& interrupt);
     void arrival(uint8_t poleCount);
-    void failedStep(uint8_t step);
     void off();
 
 private:

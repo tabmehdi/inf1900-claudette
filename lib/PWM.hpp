@@ -8,7 +8,7 @@
 #pragma once
 #include <avr/io.h>
 
-enum class Channel { A, B };
+enum class Channel : uint8_t { A, B };
 
 class PWM {
 public:

@@ -31,8 +31,8 @@ public:
     Navigator(Wheel& leftWheel, Wheel& rightWheel,
               LineSensor& lineSensor, DistanceSensor& distanceSensor);
 
-    void mirror(bool isMirrored);
-    bool getMirrored();
+    void mirror(bool isEnabled);
+    bool getMirrored() const;
 
     bool followUntil(LinePosition target, LinePosition linePlacement = LinePosition::CENTER);
     bool driveUntil(LinePosition target = LinePosition::ANY, Direction direction = Direction::FORWARD);
