@@ -40,7 +40,7 @@ void Signals::pole(bool isPoleFound) {
     //   DEL  : allumée aux tranches paires (125 ms on, 125 ms off = 4 Hz)
     // Le son est lancé sans durée (non bloquant) pour que la DEL clignote pendant qu'il joue.
 
-    Delay::wait(1000);
+    Delay::wait(500);   // + les 500 ms de Navigator::stop() juste avant = 1 s après l'arrêt
     Note note = isPoleFound ? Note::A5 : Note::A3;
     Color color = isPoleFound ? Color::GREEN : Color::RED;
     for (uint8_t slot = 0; slot < 16; slot++) {   // 16 tranches de 125 ms = les 2 s de la séquence
@@ -75,7 +75,7 @@ void Signals::parking(Button& interrupt) {
 void Signals::arrival(uint8_t poleCount) {
     // Arrivée (énoncé) : attendre 1 s, puis en boucle : rouge 1 s, éteinte 1 s,
     // vert à 1 Hz pendant X s (X = nombre de poteaux détectés), éteinte 500 ms.
-    Delay::wait(1000);
+    Delay::wait(500);   // + les 500 ms de Navigator::stop() juste avant = 1 s après l'arrêt
     while (true) {
         led.setColor(Color::RED, 1000);
         Delay::wait(1000);

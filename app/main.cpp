@@ -23,16 +23,21 @@
 #include "Course.hpp"
 
 int main() {
-    Button whiteButton(&DDRD, &PIND, PD3, ActiveLevel::LOW);
-    Button interruptButton(&DDRD, &PIND, PD2, ActiveLevel::HIGH);
-    LED led(&DDRA, &PORTA, PA0, PA1);
-    Sound sound(&DDRD, &PORTD, PD4);
     Wheel leftWheel(Channel::A, &DDRB, &PORTB, PB2);
     Wheel rightWheel(Channel::B, &DDRB, &PORTB, PB5);
     LineSensor lineSensor(&DDRA, &PINA, PA3);
     DistanceSensor distanceSensor(PA2);
+
     Navigator navigator(leftWheel, rightWheel, lineSensor, distanceSensor);
+
+    LED led(&DDRA, &PORTA, PA0, PA1);
+    Sound sound(&DDRD, &PORTD, PD4);
+
     Signals signals(led, sound);
+
+    Button whiteButton(&DDRD, &PIND, PD3, ActiveLevel::LOW);
+    Button interruptButton(&DDRD, &PIND, PD2, ActiveLevel::HIGH);
+
     Course course(navigator, signals, whiteButton, interruptButton);
 
     course.run();

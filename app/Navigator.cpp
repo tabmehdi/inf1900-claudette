@@ -106,9 +106,7 @@ bool Navigator::turnOntoLine(Side side, LinePosition target) {
     if (lineSensor.getPosition() != LinePosition::LOST) {
         return true;
     }
-    bool isLineFound = turnUntil(side, target);
-    Delay::wait(500);   // laisser le robot s'immobiliser
-    return isLineFound;
+    return turnUntil(side, target);
 }
 
 void Navigator::turnFor(Side side, uint16_t durationMs) {
@@ -173,7 +171,8 @@ void Navigator::stop() {
         case Motion::STOPPED:       // déjà arrêté : rien à freiner
             break;
     }
-    if (lastMotion != Motion::STOPPED) {
+    bool wasMoving = (lastMotion != Motion::STOPPED);
+    if (wasMoving) {
         bool isStraight = (lastMotion == Motion::FORWARD || lastMotion == Motion::BACKWARD);
         uint8_t brakeSpeedPercent = isStraight ? speedPercent : pivotSpeedPercent;
         leftWheel.setSpeed(brakeSpeedPercent);
@@ -183,6 +182,12 @@ void Navigator::stop() {
     leftWheel.stop();
     rightWheel.stop();
     lastMotion = Motion::STOPPED;
+
+    // Pause de 500 ms après chaque action, pour que le robot soit immobile avant la suivante.
+    // Seulement s'il bougeait : un stop() sur un robot déjà arrêté ne fait rien.
+    if (wasMoving) {
+        Delay::wait(500);
+    }
 }
 
 void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direction) {
