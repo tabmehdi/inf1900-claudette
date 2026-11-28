@@ -98,6 +98,19 @@ bool Navigator::turnUntil(Side side, LinePosition target) {
     return false;
 }
 
+bool Navigator::turnOntoLine(Side side, LinePosition target) {
+    // Pivote vers la ligne seulement si aucun capteur ne la voit déjà.
+    // Si un capteur la touche, ne pas tourner : turnUntil attendrait d'abord
+    // LOST et ferait sortir le robot de la ligne qu'il doit suivre.
+    // Le miroir est appliqué une seule fois, par turnUntil ; LOST est le même des deux côtés.
+    if (lineSensor.getPosition() != LinePosition::LOST) {
+        return true;
+    }
+    bool isLineFound = turnUntil(side, target);
+    Delay::wait(500);   // laisser le robot s'immobiliser
+    return isLineFound;
+}
+
 void Navigator::turnFor(Side side, uint16_t durationMs) {
     pivot(side);
     Delay::wait(durationMs);

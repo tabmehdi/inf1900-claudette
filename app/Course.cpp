@@ -8,9 +8,9 @@
 #include "Course.hpp"
 #include "Delay.hpp"
 
-Course::Course(Navigator& navigator, Signals& signals, LineSensor& lineSensor,
+Course::Course(Navigator& navigator, Signals& signals,
                Button& whiteButton, Button& interruptButton)
-    : navigator(navigator), signals(signals), lineSensor(lineSensor),
+    : navigator(navigator), signals(signals),
       whiteButton(whiteButton), interruptButton(interruptButton),
       start(Corner::A), finish(Corner::C), poleCount(0) {
 }
@@ -188,12 +188,7 @@ void Course::enterParking() {
     navigator.driveFor(1100);   // s'éloigner de l'arête pour ne plus voir de ligne (LOST) avant de pivoter (à calibrer)
     Delay::wait(500);
 
-    // Si un capteur touche déjà la ligne à suivre, ne pas tourner:
-    // turnUntil attendrait LOST et nous sortirait de la ligne.
-    if (lineSensor.getPosition() == LinePosition::LOST) {
-        navigator.turnUntil(Side::RIGHT);
-        Delay::wait(500);
-    }
+    navigator.turnOntoLine(Side::RIGHT);
 
     navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
     Delay::wait(500);
@@ -221,12 +216,7 @@ void Course::exitParking() {
             navigator.driveFor(1100);   // dépasser le coin (à calibrer)
             Delay::wait(500);
 
-            // Si un capteur touche déjà la ligne, ne pas tourner :
-            // turnUntil attendrait LOST et nous sortirait de la ligne.
-            if (lineSensor.getPosition() == LinePosition::LOST) {
-                navigator.turnUntil(Side::RIGHT, LinePosition::SLIGHT_LEFT);     // revenir sur la ligne, qui finit à gauche
-                Delay::wait(500);
-            }
+            navigator.turnOntoLine(Side::RIGHT, LinePosition::SLIGHT_LEFT);   // revenir sur la ligne, qui finit à gauche
         }
         navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
         Delay::wait(500);
@@ -252,10 +242,7 @@ void Course::exitParking() {
 
     navigator.driveFor(600);
     Delay::wait(500);
-    if (lineSensor.getPosition() == LinePosition::LOST) {
-        navigator.turnUntil(turnSide, endPlacement);
-        Delay::wait(500);
-    }
+    navigator.turnOntoLine(turnSide, endPlacement);
     navigator.followUntil(LinePosition::LOST, endPlacement);
     Delay::wait(500);
 }
@@ -269,12 +256,7 @@ void Course::transfer() {
     navigator.driveFor(600);                    // entrer dans le carré (à calibrer)
     Delay::wait(500);
 
-    // Si un capteur touche déjà le côté du bas, ne pas tourner :
-    // turnUntil attendrait LOST et nous sortirait de la ligne.
-    if (lineSensor.getPosition() == LinePosition::LOST) {
-        navigator.turnUntil(Side::RIGHT, LinePosition::SLIGHT_RIGHT);   // rattraper le côté du bas, ligne à droite
-        Delay::wait(500);
-    }
+    navigator.turnOntoLine(Side::RIGHT, LinePosition::SLIGHT_RIGHT);   // rattraper le côté du bas, ligne à droite
 
     // Suivre l'intérieur du carré (ligne à droite) et tourner à gauche à 2 coins :
     // est -> nord -> ouest.
@@ -285,10 +267,7 @@ void Course::transfer() {
         navigator.driveFor(1100);   // avancer dans le coin (à calibrer)
         Delay::wait(500);
 
-        if (lineSensor.getPosition() == LinePosition::LOST) {
-            navigator.turnUntil(Side::LEFT, LinePosition::SLIGHT_RIGHT);   // tourner vers le côté suivant, ligne à droite
-            Delay::wait(500);
-        }
+        navigator.turnOntoLine(Side::LEFT, LinePosition::SLIGHT_RIGHT);   // tourner vers le côté suivant, ligne à droite
     }
 
     // Côté du haut (vers l'ouest), puis tout droit jusqu'au L (y = 31).
@@ -299,12 +278,8 @@ void Course::transfer() {
     navigator.driveFor(600);   // avancer sur le L (à calibrer)
     Delay::wait(500);
 
-    // Si un capteur touche déjà le L, ne pas tourner.
-    // Sinon, le bras est au nord : pivoter à gauche jusqu'à l'avoir à gauche.
-    if (lineSensor.getPosition() == LinePosition::LOST) {
-        navigator.turnUntil(Side::LEFT, LinePosition::SLIGHT_LEFT);
-        Delay::wait(500);
-    }
+    // Le bras du L est au nord : pivoter à gauche jusqu'à l'avoir à gauche.
+    navigator.turnOntoLine(Side::LEFT, LinePosition::SLIGHT_LEFT);
     navigator.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);   // suivre le L, ligne à gauche
     Delay::wait(500);
 }

@@ -33,7 +33,7 @@ int main() {
     DistanceSensor distanceSensor(PA2);
     Navigator navigator(leftWheel, rightWheel, lineSensor, distanceSensor);
     Signals signals(led, sound);
-    Course course(navigator, signals, lineSensor, whiteButton, interruptButton);
+    Course course(navigator, signals, whiteButton, interruptButton);
 
     course.run();
 }

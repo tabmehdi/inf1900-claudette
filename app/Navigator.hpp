@@ -38,6 +38,7 @@ public:
     bool driveUntil(LinePosition target = LinePosition::ANY, Direction direction = Direction::FORWARD);
     void driveFor(uint16_t durationMs);
     bool turnUntil(Side side, LinePosition target = LinePosition::ANY);
+    bool turnOntoLine(Side side, LinePosition target = LinePosition::ANY);
     void turnFor(Side side, uint16_t durationMs);
     ScanResult scanForPole();
     void stop();
