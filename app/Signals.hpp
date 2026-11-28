@@ -1,7 +1,9 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-11-24
- * Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve.
+ * Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve :
+ *               confirmation d'un choix, état prêt, détection de poteau,
+ *               stationnement et arrivée.
  */
 
 #pragma once
@@ -16,7 +18,7 @@ public:
     Signals(LED& led, Sound& sound);
 
     void confirmChoice(Color color);
-    void showReady();
+    void ready(Button& interruptButton);
     void pole(bool isPoleFound);
     void parking(Button& interrupt);
     void arrival(uint8_t poleCount);

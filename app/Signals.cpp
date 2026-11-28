@@ -18,10 +18,19 @@ void Signals::confirmChoice(Color color)
     blink(color, 125, 8);
 }
 
-void Signals::showReady()
+void Signals::ready(Button& interruptButton)
 {
-    // Un seul cycle d'ambre (10 ms) : à appeler en boucle pour garder la DEL ambre.
-    led.setColor(Color::AMBER);
+    // Prêt (énoncé) : DEL ambre jusqu'à un appui complet sur Interrupt,
+    // puis DEL éteinte et attente de 2 s.
+    // Chaque setColor(AMBER) ne fait qu'un cycle de 10 ms : on le répète en boucle.
+    while (!interruptButton.isPressed()) {
+        led.setColor(Color::AMBER);
+    }
+    while (!interruptButton.isReleased()) {
+        led.setColor(Color::AMBER);
+    }
+    off();
+    Delay::wait(2000);
 }
 
 void Signals::pole(bool isPoleFound)

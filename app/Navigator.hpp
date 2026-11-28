@@ -33,8 +33,6 @@ public:
 
     void mirror(bool isMirrored);
     bool getMirrored();
-    void setSpeed(uint8_t speedPercent);
-    void setPivotSpeed(uint8_t pivotSpeedPercent);
 
     bool followUntil(LinePosition target, LinePosition linePlacement = LinePosition::CENTER);
     bool driveUntil(LinePosition target = LinePosition::ANY, Direction direction = Direction::FORWARD);

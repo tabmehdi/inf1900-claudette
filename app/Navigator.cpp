@@ -17,7 +17,7 @@ Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
                      LineSensor& lineSensor, DistanceSensor& distanceSensor)
     : leftWheel(leftWheel), rightWheel(rightWheel), lineSensor(lineSensor),
       distanceSensor(distanceSensor), isMirrored(false),
-      speedPercent(50), pivotSpeedPercent(50),   // vitesses par défaut : celles du calibrage du freinage
+      speedPercent(60), pivotSpeedPercent(50),   // vitesses en ligne droite et en pivot (à calibrer)
       lastMotion(Motion::STOPPED)
 {
 }
@@ -30,16 +30,6 @@ void Navigator::mirror(bool isMirrored)
 bool Navigator::getMirrored()
 {
     return isMirrored;
-}
-
-void Navigator::setSpeed(uint8_t speedPercent)
-{
-    this->speedPercent = speedPercent;
-}
-
-void Navigator::setPivotSpeed(uint8_t pivotSpeedPercent)
-{
-    this->pivotSpeedPercent = pivotSpeedPercent;
 }
 
 bool Navigator::followUntil(LinePosition target, LinePosition linePlacement)
