@@ -1,9 +1,10 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-24
  * Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve :
  *               confirmation d'un choix, état prêt, détection de poteau,
  *               stationnement et arrivée.
+ * Matériel : DEL (voir LED), piézo (voir Sound).
  */
 
 #pragma once

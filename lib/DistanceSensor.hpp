@@ -1,5 +1,5 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-19
  * Description : Lit le capteur de distance infrarouge Sharp GP2Y0A21YK0F
  *               par le CAN et détecte un objet (poteau) proche à l'aide

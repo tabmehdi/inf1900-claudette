@@ -1,7 +1,8 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-10-23
  * Description : Configuration des interruptions externes INT0 (PD2), INT1 (PD3) et INT2 (PB2).
+ * Matériel : INT0 (PD2), INT1 (PD3), INT2 (PB2).
  *
  * La routine d'interruption reste dans l'application, par exemple :
  *   volatile bool gButtonPressed = false;
@@ -22,13 +23,13 @@ enum class Edge : uint8_t { LOW_LEVEL = 0, ANY = 1, FALLING = 2, RISING = 3 };
 
 class ExternalInterrupt {
 public:
-  ExternalInterrupt(InterruptLine line, Edge edge);
+    ExternalInterrupt(InterruptLine line, Edge edge);
 
-  void setEdge(Edge edge);
-  void enable();
-  void disable();
-  void clearFlag();
+    void setEdge(Edge edge);
+    void enable();
+    void disable();
+    void clearFlag();
 
 private:
-  uint8_t index;
+    uint8_t index;
 };

@@ -1,5 +1,5 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-28
  * Description : Parcours complet de l'épreuve : choix du départ et de l'arrivée,
  *               détection des poteaux, tronçons, transfert, stationnement et arrivée.

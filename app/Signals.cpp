@@ -1,25 +1,23 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-24
  * Description : Implémentation de Signals (voir Signals.hpp).
+ * Matériel : voir Signals.hpp.
  */
 
 #include "Signals.hpp"
 #include "Delay.hpp"
 
 Signals::Signals(LED& led, Sound& sound)
-    : led(led), sound(sound)
-{
+    : led(led), sound(sound) {
 }
 
-void Signals::confirmChoice(Color color)
-{
+void Signals::confirmChoice(Color color) {
     // Confirmation d'un choix (énoncé) : DEL à 4 Hz pendant 2 s, soit 8 fois 125 ms.
     blink(color, 125, 8);
 }
 
-void Signals::ready(Button& interruptButton)
-{
+void Signals::ready(Button& interruptButton) {
     // Prêt (énoncé) : DEL ambre jusqu'à un appui complet sur Interrupt,
     // puis DEL éteinte et attente de 2 s.
     // Chaque setColor(AMBER) ne fait qu'un cycle de 10 ms : on le répète en boucle.
@@ -33,8 +31,7 @@ void Signals::ready(Button& interruptButton)
     Delay::wait(2000);
 }
 
-void Signals::pole(bool isPoleFound)
-{
+void Signals::pole(bool isPoleFound) {
     // Séquence de l'énoncé : attendre 1 s, puis EN MÊME TEMPS pendant 2 s :
     // 3 sons de 500 ms séparés de 250 ms (aigus si poteau, graves sinon)
     // et DEL à 4 Hz ; puis attendre 2 s.
@@ -50,9 +47,9 @@ void Signals::pole(bool isPoleFound)
     Color color = isPoleFound ? Color::GREEN : Color::RED;
     for (uint8_t slot = 0; slot < SLOT_COUNT; slot++) {
         if (slot == 0 || slot == 6 || slot == 12) {
-            sound.play(note);       // début d'un son de 500 ms
+            sound.play(note);   // début d'un son de 500 ms
         } else if (slot == 4 || slot == 10) {
-            sound.stop();           // début d'une pause de 250 ms
+            sound.stop();       // début d'une pause de 250 ms
         }
 
         if (slot % 2 == 0) {
@@ -65,8 +62,7 @@ void Signals::pole(bool isPoleFound)
     Delay::wait(2000);
 }
 
-void Signals::parking(Button& interrupt)
-{
+void Signals::parking(Button& interrupt) {
     // Stationnement (énoncé) : alterner rouge/vert à 8 Hz (un cycle rouge + vert toutes les 125 ms)
     // jusqu'au bouton Interrupt, puis DEL éteinte et attente de 2 s.
     while (!interrupt.isPressed()) {
@@ -78,8 +74,7 @@ void Signals::parking(Button& interrupt)
     Delay::wait(2000);
 }
 
-void Signals::arrival(uint8_t poleCount)
-{
+void Signals::arrival(uint8_t poleCount) {
     // Arrivée (énoncé) : attendre 1 s, puis en boucle : rouge 1 s, éteinte 1 s,
     // vert à 1 Hz pendant X s (X = nombre de poteaux détectés), éteinte 500 ms.
     Delay::wait(1000);
@@ -91,8 +86,7 @@ void Signals::arrival(uint8_t poleCount)
     }
 }
 
-void Signals::failedStep(uint8_t step)
-{
+void Signals::failedStep(uint8_t step) {
     // Débogage seulement (hors énoncé) : clignote le numéro de l'étape en rouge,
     // 3 fois de suite, avec une pause entre chaque.
     for (uint8_t repeat = 0; repeat < 3; repeat++) {
@@ -101,13 +95,11 @@ void Signals::failedStep(uint8_t step)
     }
 }
 
-void Signals::off()
-{
+void Signals::off() {
     led.setColor(Color::NONE);
 }
 
-void Signals::blink(Color color, uint16_t halfPeriodMs, uint8_t count)
-{
+void Signals::blink(Color color, uint16_t halfPeriodMs, uint8_t count) {
     for (uint8_t i = 0; i < count; i++) {
         led.setColor(color, halfPeriodMs);   // allumée pendant halfPeriodMs, puis éteinte
         Delay::wait(halfPeriodMs);

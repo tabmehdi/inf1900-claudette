@@ -1,5 +1,5 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-24
  * Description : Lit le suiveur de ligne Maker Line (5 capteurs numériques)
  *               et indique où se trouve la ligne noire par rapport au robot.
@@ -15,17 +15,17 @@
 #include <stdint.h>
 
 enum class LinePosition : uint8_t {
-    LOST,          // aucun capteur
-    CENTER,        // D3, ou D2 D3 D4
-    SLIGHT_LEFT,   // D2, ou D2 D3
-    FAR_LEFT,      // D1, ou D1 D2
-    SLIGHT_RIGHT,  // D4, ou D3 D4
-    FAR_RIGHT,     // D5, ou D4 D5
-    CORNER_LEFT,   // D1 D2 D3, ou D1 à D4 : la ligne tourne à gauche
-    CORNER_RIGHT,  // D3 D4 D5, ou D2 à D5 : la ligne tourne à droite
-    CROSSING,      // D1 à D5 : ligne perpendiculaire
-    UNKNOWN,       // autre motif (bruit)
-    ANY            // jamais retourné par le capteur : cible « n'importe quelle ligne »
+    LOST,           // aucun capteur
+    CENTER,         // D3, ou D2 D3 D4
+    SLIGHT_LEFT,    // D2, ou D2 D3
+    FAR_LEFT,       // D1, ou D1 D2
+    SLIGHT_RIGHT,   // D4, ou D3 D4
+    FAR_RIGHT,      // D5, ou D4 D5
+    CORNER_LEFT,    // D1 D2 D3, ou D1 à D4 : la ligne tourne à gauche
+    CORNER_RIGHT,   // D3 D4 D5, ou D2 à D5 : la ligne tourne à droite
+    CROSSING,       // D1 à D5 : ligne perpendiculaire
+    UNKNOWN,        // autre motif (bruit)
+    ANY             // jamais retourné par le capteur : cible « n'importe quelle ligne »
 };
 
 class LineSensor {

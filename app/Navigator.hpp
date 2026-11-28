@@ -1,5 +1,5 @@
 /*
- * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
+ * Auteurs : Jana El Farji, Mehdi Tabti, Adlane Makhlouf
  * Date : 2026-11-25
  * Description : Déplacements du robot sur la table : suivre une ligne noire
  *               (centrée ou sur un côté du capteur), rouler (vers l'avant ou
