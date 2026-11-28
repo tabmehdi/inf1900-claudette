@@ -135,7 +135,7 @@ void Course::detectPole() {
 
 void Course::runFirstLeg() {
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);   // Suivre en gardant la ligne à droite (marge d'un capteur), jusqu'au bout.
-    navigator_.turnFor(Side::LEFT, 450);
+    navigator_.turnFor(Side::LEFT, 450);                                      // S'orienter vers le L suivant (à calibrer).
     navigator_.driveUntil();                                                  // Sauter jusqu'au L suivant.
     navigator_.followUntil(LinePosition::SLIGHT_LEFT);                        // Se réajuster au cas où le saut a raté la ligne.
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);    // Suivre, ligne gardée à gauche, jusqu'à perdre la ligne.
@@ -143,14 +143,14 @@ void Course::runFirstLeg() {
 
 
 void Course::runSecondLeg() {
-    navigator_.turnFor(Side::RIGHT, 450);
+    navigator_.turnFor(Side::RIGHT, 450);                                     // S'orienter vers le L suivant (à calibrer).
     navigator_.driveUntil();                                                  // Sauter jusqu'au L suivant.
     navigator_.followUntil(LinePosition::SLIGHT_RIGHT);                       // Se réajuster au cas où le saut a raté la ligne.
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);   // Suivre, ligne gardée à droite, jusqu'à perdre la ligne.
     navigator_.driveUntil();
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
-    navigator_.driveFor(500);
-    navigator_.turnFor(Side::RIGHT, 500);
+    navigator_.driveFor(500);                                                 // Avancer pour s'éloigner de la ligne (à calibrer).
+    navigator_.turnFor(Side::RIGHT, 500);                                     // S'éloigner du point vert pour être sûr de détecter le poteau.
 }
 
 
@@ -177,7 +177,7 @@ void Course::exitParking() {
     navigator_.turnUntil(Side::RIGHT);
 
     if (isStraightPath) {
-        uint8_t nCorners = 2;
+        uint8_t nCorners = 2;            // Les 2 coins à suivre avant de quitter le parking.
         for (uint8_t cornerCount = 0; cornerCount < nCorners; cornerCount++) {
             navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
             navigator_.driveFor(1100);   // Dépasser le coin (à calibrer).
@@ -200,7 +200,7 @@ void Course::exitParking() {
 
     navigator_.driveUntil();
 
-    navigator_.driveFor(600);
+    navigator_.driveFor(600);                                                     // S'éloigner de la ligne pour bien s'aligner.
     navigator_.turnOntoLine(turnSide, endPlacement);
     navigator_.followUntil(LinePosition::LOST, endPlacement);
 }

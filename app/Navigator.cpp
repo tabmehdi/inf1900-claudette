@@ -240,8 +240,7 @@ void Navigator::correct(LinePosition position, LinePosition linePlacement) {
     int8_t offset = LineSensor::toOffset(position);
     if (position == LinePosition::LOST) {
         int8_t lastOffset = LineSensor::toOffset(lineSensor_.getLastKnownPosition());
-        offset = (lastOffset < 0) ? -3 : (lastOffset > 0) ? 3
-                                                          : 0;
+        offset = (lastOffset < 0) ? -3 : (lastOffset > 0) ? 3 : 0;   // Au-delà des capteurs extrêmes (±2) : grand écart, pour tourner fort vers la ligne.
     }
     int8_t error = offset - LineSensor::toOffset(linePlacement);
 

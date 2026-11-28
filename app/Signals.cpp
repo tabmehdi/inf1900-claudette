@@ -66,7 +66,7 @@ void Signals::parking(Button& interrupt) {
     // Stationnement (énoncé) : alterner rouge/vert à 8 Hz (un cycle rouge + vert toutes les 125 ms)
     // jusqu'au bouton Interrupt, puis DEL éteinte et attente de 2 s.
     while (!interrupt.isPressed()) {
-        led_.setColor(Color::RED, 62);
+        led_.setColor(Color::RED, 62);   // Rouge 62 ms + vert 63 ms = un cycle de 125 ms (8 Hz).
         led_.setColor(Color::GREEN, 63);
     }
     while (!interrupt.isReleased()) {}

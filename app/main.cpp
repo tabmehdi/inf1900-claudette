@@ -6,7 +6,7 @@
 //            roue gauche PB2 (direction) et PB3 (PWM) ;
 //            roue droite PB5 (direction) et PB4 (PWM) ;
 //            Interrupt PD2 (cavalier IntEN, actif haut) ;
-//            bouton blanc PD3 (résistance vers +5 V sur la plaque d'essai, actif bas) ;
+//            bouton blanc PD3 (résistance vers +5 V sur le breadboard, actif bas) ;
 //            piézo PD5 (OC1A) et PD4 (masse).
 
 #include <avr/io.h>
