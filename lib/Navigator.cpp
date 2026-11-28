@@ -62,13 +62,16 @@ bool Navigator::followUntil(LinePosition target, LinePosition linePlacement)
     return false;
 }
 
-bool Navigator::driveUntil(LinePosition target)
+bool Navigator::driveUntil(LinePosition target, Direction direction)
 {
+    // Rouler tout droit (vers l'avant par défaut, ou vers l'arrière) jusqu'à la cible.
+    // Le capteur est à l'avant : en reculant, le robot a déjà passé la ligne
+    // quand le capteur la voit.
     if (isMirrored) {
         target = LineSensor::mirrored(target);
     }
 
-    drive(speedPercent, speedPercent);
+    drive(speedPercent, speedPercent, direction);
     for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
         if (LineSensor::isTargetReached(lineSensor.getPosition(), target)) {
             stop();
@@ -161,6 +164,10 @@ void Navigator::stop()
             leftWheel.setDirection(Direction::BACKWARD);
             rightWheel.setDirection(Direction::BACKWARD);
             break;
+        case Motion::BACKWARD:        // freiner une marche arrière : pousser vers l'avant
+            leftWheel.setDirection(Direction::FORWARD);
+            rightWheel.setDirection(Direction::FORWARD);
+            break;
         case Motion::PIVOT_LEFT:      // freiner un pivot à gauche : pousser vers la droite
             leftWheel.setDirection(Direction::FORWARD);
             rightWheel.setDirection(Direction::BACKWARD);
@@ -173,7 +180,8 @@ void Navigator::stop()
             break;
     }
     if (lastMotion != Motion::STOPPED) {
-        uint8_t brakeSpeedPercent = (lastMotion == Motion::FORWARD) ? speedPercent : pivotSpeedPercent;
+        bool isStraight = (lastMotion == Motion::FORWARD || lastMotion == Motion::BACKWARD);
+        uint8_t brakeSpeedPercent = isStraight ? speedPercent : pivotSpeedPercent;
         leftWheel.setSpeed(brakeSpeedPercent);
         rightWheel.setSpeed(brakeSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
         Delay::wait(140);   // impulsion de freinage, mesurée à 50 % en ligne droite et en pivot (piles NiMH)
@@ -183,13 +191,13 @@ void Navigator::stop()
     lastMotion = Motion::STOPPED;
 }
 
-void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent)
+void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direction)
 {
-    leftWheel.setDirection(Direction::FORWARD);
-    rightWheel.setDirection(Direction::FORWARD);
+    leftWheel.setDirection(direction);
+    rightWheel.setDirection(direction);
     leftWheel.setSpeed(leftPercent);
     rightWheel.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
-    lastMotion = Motion::FORWARD;
+    lastMotion = (direction == Direction::FORWARD) ? Motion::FORWARD : Motion::BACKWARD;
 }
 
 void Navigator::pivot(Side side)
@@ -211,6 +219,7 @@ void Navigator::pivot(Side side)
     rightWheel.setSpeed(pivotSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
     lastMotion = motion;
 }
+
 
 void Navigator::correct(LinePosition position, LinePosition linePlacement)
 {

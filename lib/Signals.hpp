@@ -1,10 +1,7 @@
 /*
  * Auteurs : Jana El Farji, Mehdi Tabti, Yacine Fikry, Adlane Makhlouf
  * Date : 2026-11-24
- * Description : Signaux envoyés à l'évaluateur par la DEL et le piézo :
- *               confirmation d'un choix, état prêt, résultat d'une détection
- *               de poteau (séquences de l'énoncé) et code d'erreur des tests.
- * Matériel : DEL (voir LED), piézo (voir Sound).
+ * Description : Séquences de signaux (DEL et son) demandées par l'énoncé de l'épreuve.
  */
 
 #pragma once
@@ -12,13 +9,17 @@
 #include <stdint.h>
 #include "LED.hpp"
 #include "Sound.hpp"
+#include "Button.hpp"
 
 class Signals {
 public:
     Signals(LED& led, Sound& sound);
+
     void confirmChoice(Color color);
     void showReady();
     void pole(bool isPoleFound);
+    void parking(Button& interrupt);
+    void arrival(uint8_t poleCount);
     void failedStep(uint8_t step);
     void off();
 
