@@ -33,6 +33,7 @@ public:
     bool getMirrored() const;
 
     bool followUntil(LinePosition target, LinePosition linePlacement = LinePosition::CENTER);
+    bool alignTo(LinePosition target = LinePosition::CROSSING, Direction direction = Direction::BACKWARD);
     bool driveUntil(LinePosition target = LinePosition::ANY, uint16_t maxTimeMs = 10000, Direction direction = Direction::FORWARD);
     void driveFor(uint16_t durationMs, Direction direction = Direction::FORWARD);
     bool turnUntil(Side side, LinePosition target = LinePosition::ANY);

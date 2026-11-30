@@ -28,6 +28,7 @@ public:
     void runSecondLeg();
     void transfer();
     void enterParking();
+    void finalParking();
     void exitParking();
 
 private:

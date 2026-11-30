@@ -7,9 +7,14 @@
 #include "Delay.hpp"
 
 namespace {
-constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 99;   // Vitesse de la roue droite par rapport à la gauche (à calibrer au besoin).
+constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 100;   // Vitesse de la roue droite par rapport à la gauche (à calibrer au besoin).
 constexpr uint16_t LOOP_PERIOD_MS = 5;               // Période de lecture du suiveur de ligne.
 constexpr uint16_t TIMEOUT_MS = 10000;               // Délai maximal avant d'abandonner une action.
+
+// alignTo() (à calibrer).
+constexpr uint16_t ALIGN_TOLERANCE_MS = 30;          // Écart maximal accepté entre le premier contact et la cible.
+constexpr uint16_t ALIGN_STEP_MS = 40;               // Durée d'un petit pas de pivot.
+constexpr uint8_t ALIGN_MAX_TRIES = 8;               // Nombre maximal d'essais avant d'abandonner.
 }
 
 
@@ -48,6 +53,101 @@ bool Navigator::followUntil(LinePosition target, LinePosition linePlacement) {
         Delay::wait(LOOP_PERIOD_MS);
     }
     stop();
+    return false;
+}
+
+
+bool Navigator::alignTo(LinePosition target, Direction direction) {
+    // Met le robot d'équerre sur une ligne perpendiculaire, jusqu'à lire target :
+    // CROSSING (11111), CORNER_LEFT (00111, ligne à gauche) ou CORNER_RIGHT (11100, ligne à droite).
+    // direction : sens de l'approche. FORWARD : la ligne est devant le capteur ;
+    // BACKWARD : la ligne est derrière le capteur, le robot recule vers elle.
+    // Une ligne sous le milieu du capteur (CENTER, SLIGHT_LEFT, SLIGHT_RIGHT) est ignorée,
+    // comme LOST : c'est la ligne suivie dans le sens de la marche, pas la ligne perpendiculaire.
+    // En roulant tout droit vers la ligne, le temps entre le premier contact et target mesure
+    // l'angle du robot. Court : aligné. Sinon : repasser du côté de départ de la ligne,
+    // pivoter d'un petit pas, puis recommencer.
+    // Le côté qui touche en premier est en avance dans le sens de l'approche :
+    //   en avançant, pivoter vers ce côté (ligne vue à gauche : petit pivot à gauche) ;
+    //   en reculant, pivoter vers l'autre côté (ligne vue à gauche : petit pivot à droite).
+    // En miroir, seule la cible est inversée (CORNER_LEFT <-> CORNER_RIGHT) ; le côté du pas
+    // suit ce que le capteur voit physiquement.
+    if (isMirrored_) {
+        target = LineSensor::mirrored(target);
+    }
+
+    bool isForward = (direction == Direction::FORWARD);
+    Direction retreat = isForward ? Direction::BACKWARD : Direction::FORWARD;
+
+    // Aucune ligne perpendiculaire sous le capteur.
+    auto isNoLine = [](LinePosition position) {
+        return position == LinePosition::LOST
+            || position == LinePosition::CENTER
+            || position == LinePosition::SLIGHT_LEFT
+            || position == LinePosition::SLIGHT_RIGHT;
+    };
+
+    // Rouler dans un sens jusqu'à voir (isLineWanted) ou ne plus voir la ligne perpendiculaire.
+    auto driveUntilLine = [&](Direction driveDirection, bool isLineWanted) {
+        drive(speedPercent_, speedPercent_, driveDirection);
+        for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+            if (isNoLine(lineSensor_.getPosition()) != isLineWanted) {
+                break;
+            }
+            Delay::wait(LOOP_PERIOD_MS);
+        }
+        stop();
+    };
+
+    if (!isNoLine(lineSensor_.getPosition())) {
+        driveUntilLine(retreat, false);   // Se placer du côté de départ de la ligne.
+    }
+
+    for (uint8_t nTries = 0; nTries < ALIGN_MAX_TRIES; nTries++) {
+        // Rouler vers la ligne jusqu'au premier contact.
+        drive(speedPercent_, speedPercent_, direction);
+        LinePosition position = lineSensor_.getPosition();
+        for (uint16_t elapsedMs = 0; isNoLine(position) && elapsedMs < TIMEOUT_MS; elapsedMs++) {
+            Delay::wait(1);
+            position = lineSensor_.getPosition();
+        }
+        if (isNoLine(position)) {
+            stop();
+            return false;   // Aucune ligne dans le sens de l'approche.
+        }
+
+        bool isLeftFirst = (position == LinePosition::FAR_LEFT
+                         || position == LinePosition::CORNER_LEFT);
+        bool isRightFirst = (position == LinePosition::FAR_RIGHT
+                          || position == LinePosition::CORNER_RIGHT);
+
+        // Mesurer le temps jusqu'à la cible (ou jusqu'à ne plus voir la ligne).
+        uint16_t gapMs = 0;
+        while (position != target && !isNoLine(position) && gapMs < TIMEOUT_MS) {
+            Delay::wait(1);
+            gapMs++;
+            position = lineSensor_.getPosition();
+        }
+        stop();
+
+        if (position == target && gapMs <= ALIGN_TOLERANCE_MS) {
+            return true;   // Les capteurs ont touché presque en même temps : aligné.
+        }
+
+        // Repasser du côté de départ (le robot est sur la ligne, ou l'a dépassée).
+        if (isNoLine(lineSensor_.getPosition())) {
+            driveUntilLine(retreat, true);    // Ligne dépassée : revenir dessus.
+        }
+        driveUntilLine(retreat, false);
+
+        // Petit pas de pivot (voir le sens plus haut).
+        // pivot() inverse le côté en miroir : on passe le côté opposé pour l'annuler.
+        if (isLeftFirst || isRightFirst) {
+            bool isTurningLeft = isForward ? isLeftFirst : isRightFirst;
+            Side side = (isTurningLeft != isMirrored_) ? Side::LEFT : Side::RIGHT;
+            turnFor(side, ALIGN_STEP_MS);
+        }
+    }
     return false;
 }
 
