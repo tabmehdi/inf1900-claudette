@@ -38,5 +38,5 @@ int main() {
 
     Course course(navigator, signals, whiteButton, interruptButton);
 
-    course.run();
+    course.run(); // remettre les course method a private
 }

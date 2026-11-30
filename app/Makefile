@@ -11,7 +11,7 @@ LIBS=-L$(LIB_BUILD_DIR) -lstatique
 
 include ../Makefile.commun
 
-PRJSRC=$(wildcard *.cpp)
+PRJSRC = $(wildcard *.cpp)
 
 TRG=$(BUILD_DIR)/$(PROJECTNAME).elf
 HEXROMTRG=$(BUILD_DIR)/$(PROJECTNAME).hex

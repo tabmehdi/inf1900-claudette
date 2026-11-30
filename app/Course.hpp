@@ -22,8 +22,6 @@ public:
 
     void run();
 
-private:
-    Corner chooseCorner(Corner whiteChoice, Corner interruptChoice);
     void approachScanPosition();
     void detectPole();
     void runFirstLeg();
@@ -31,6 +29,9 @@ private:
     void transfer();
     void enterParking();
     void exitParking();
+
+private:
+    Corner chooseCorner(Corner whiteChoice, Corner interruptChoice);
 
     Navigator& navigator_;
     Signals& signals_;

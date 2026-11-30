@@ -7,7 +7,7 @@
 #include "Delay.hpp"
 
 namespace {
-constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 100;   // Vitesse de la roue droite par rapport à la gauche (à calibrer au besoin).
+constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 99;   // Vitesse de la roue droite par rapport à la gauche (à calibrer au besoin).
 constexpr uint16_t LOOP_PERIOD_MS = 5;               // Période de lecture du suiveur de ligne.
 constexpr uint16_t TIMEOUT_MS = 10000;               // Délai maximal avant d'abandonner une action.
 }
@@ -52,7 +52,7 @@ bool Navigator::followUntil(LinePosition target, LinePosition linePlacement) {
 }
 
 
-bool Navigator::driveUntil(LinePosition target, Direction direction) {
+bool Navigator::driveUntil(LinePosition target, uint16_t maxTimeMs, Direction direction) {
     // Rouler tout droit (vers l'avant par défaut, ou vers l'arrière) jusqu'à la cible.
     // Le capteur est à l'avant : en reculant, le robot a déjà passé la ligne
     // quand le capteur la voit.
@@ -61,7 +61,7 @@ bool Navigator::driveUntil(LinePosition target, Direction direction) {
     }
 
     drive(speedPercent_, speedPercent_, direction);
-    for (uint16_t elapsedMs = 0; elapsedMs < TIMEOUT_MS; elapsedMs += LOOP_PERIOD_MS) {
+    for (uint16_t elapsedMs = 0; elapsedMs < maxTimeMs; elapsedMs += LOOP_PERIOD_MS) {
         if (LineSensor::isTargetReached(lineSensor_.getPosition(), target)) {
             stop();
             return true;
@@ -73,8 +73,8 @@ bool Navigator::driveUntil(LinePosition target, Direction direction) {
 }
 
 
-void Navigator::driveFor(uint16_t durationMs) {
-    drive(speedPercent_, speedPercent_);
+void Navigator::driveFor(uint16_t durationMs, Direction direction) {
+    drive(speedPercent_, speedPercent_, direction);
     Delay::wait(durationMs);
     stop();
 }
@@ -104,15 +104,45 @@ bool Navigator::turnUntil(Side side, LinePosition target) {
 }
 
 
-bool Navigator::turnOntoLine(Side side, LinePosition target) {
-    // Pivote vers la ligne seulement si aucun capteur ne la voit déjà.
-    // Si un capteur la touche, ne pas tourner : turnUntil attendrait d'abord
-    // LOST et ferait sortir le robot de la ligne qu'il doit suivre.
-    // Le miroir est appliqué une seule fois, par turnUntil ; LOST est le même des deux côtés.
+bool Navigator::catchLine(LinePosition savedPosition, Side defaultSide) {
+    // Rattrape la ligne après un driveUntil() suivi d'un driveFor().
+    // Si un capteur voit déjà une ligne : ne pas tourner (turnUntil attendrait d'abord
+    // LOST et ferait sortir le robot de la ligne qu'il doit suivre).
+    // Sinon, pivoter du côté où la ligne a été vue juste après le driveUntil() :
+    // à droite (FAR_RIGHT, SLIGHT_RIGHT, CORNER_RIGHT), à gauche (FAR_LEFT, SLIGHT_LEFT, CORNER_LEFT),
+    // ou vers defaultSide si le motif ne donne pas de côté (CENTER, CROSSING, UNKNOWN, LOST) ;
+    // puis s'arrêter sur la première ligne touchée.
+    // En miroir, savedPosition vient du capteur (jamais inversée) : on l'inverse ici pour la
+    // comparer aux côtés tels qu'écrits ; le côté du pivot (et defaultSide) est inversé par turnUntil.
     if (lineSensor_.getPosition() != LinePosition::LOST) {
         return true;
     }
-    return turnUntil(side, target);
+
+    if (isMirrored_) {
+        savedPosition = LineSensor::mirrored(savedPosition);
+    }
+
+    Side side = defaultSide;
+    switch (savedPosition) {
+        case LinePosition::FAR_RIGHT:
+        case LinePosition::SLIGHT_RIGHT:
+        case LinePosition::CORNER_RIGHT:
+            side = Side::RIGHT;
+            break;
+        case LinePosition::FAR_LEFT:
+        case LinePosition::SLIGHT_LEFT:
+        case LinePosition::CORNER_LEFT:
+            side = Side::LEFT;
+            break;
+        default:   // CENTER, CROSSING, UNKNOWN, LOST : aucun côté, on suit le trajet.
+            break;
+    }
+    return turnUntil(side);
+}
+
+
+LinePosition Navigator::getLinePosition() {
+    return lineSensor_.getPosition();
 }
 
 
@@ -220,11 +250,11 @@ void Navigator::pivot(Side side) {
     // pour vaincre la friction statique, puis la vitesse de pivot normale.
     if (lastMotion_ != motion) {
         leftWheel_.setSpeed(100);
-        rightWheel_.setSpeed(100 * RIGHT_WHEEL_RATIO_PERCENT / 100);
+        rightWheel_.setSpeed(100);
         Delay::wait(100);   // Durée de l'impulsion de démarrage.
     }
     leftWheel_.setSpeed(pivotSpeedPercent_);
-    rightWheel_.setSpeed(pivotSpeedPercent_ * RIGHT_WHEEL_RATIO_PERCENT / 100);
+    rightWheel_.setSpeed(pivotSpeedPercent_);
     lastMotion_ = motion;
 }
 

@@ -12,6 +12,7 @@ Course::Course(Navigator& navigator, Signals& signals,
       start_(Corner::A), finish_(Corner::C), nPoles_(0) {
 }
 
+constexpr uint16_t SAFETYTIME = 2000;
 
 void Course::run() {
     start_ = chooseCorner(Corner::A, Corner::B);
@@ -108,8 +109,11 @@ Corner Course::chooseCorner(Corner whiteChoice, Corner interruptChoice) {
 
 // Ajustement : amène le robot à sa position de balayage, depuis la ligne où il se trouve.
 void Course::approachScanPosition() {
-    navigator_.followUntil(LinePosition::LOST);   // Quitter la ligne actuelle.
-    navigator_.driveUntil();                      // Jusqu'à la ligne suivante.
+    navigator_.driveUntil(LinePosition::LOST);   // Quitter la ligne actuelle.
+    if (!navigator_.driveUntil(LinePosition::ANY, 2000))                      // Jusqu'à la ligne suivante.
+    {
+        navigator_.turnUntil(Side::LEFT);
+    }
     navigator_.driveFor(800);                     // Avancer jusqu'à la position de balayage (à calibrer).
     navigator_.turnFor(Side::RIGHT, 500);         // Commencer le balayage plus près du point vert.
 }
@@ -129,42 +133,61 @@ void Course::detectPole() {
     }
     signals_.pole(isPoleFound);
 
-    navigator_.turnUntil(Side::LEFT, LinePosition::SLIGHT_RIGHT);   // Revenir sur ses pas.
+    navigator_.turnUntil(Side::LEFT, LinePosition::CENTER);   // Revenir sur ses pas.
 }
 
 
 void Course::runFirstLeg() {
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);   // Suivre en gardant la ligne à droite (marge d'un capteur), jusqu'au bout.
-    navigator_.turnFor(Side::LEFT, 450);                                      // S'orienter vers le L suivant (à calibrer).
-    navigator_.driveUntil();                                                  // Sauter jusqu'au L suivant.
-    navigator_.followUntil(LinePosition::SLIGHT_LEFT);                        // Se réajuster au cas où le saut a raté la ligne.
+    navigator_.turnFor(Side::LEFT, 500);                                      // S'orienter vers le L suivant (à calibrer).
+    if (!navigator_.driveUntil(LinePosition::ANY, SAFETYTIME)) {
+        navigator_.turnUntil(Side::RIGHT);
+    }
+    // navigator_.followUntil(LinePosition::SLIGHT_LEFT);                        // Se réajuster au cas où le saut a raté la ligne.
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);    // Suivre, ligne gardée à gauche, jusqu'à perdre la ligne.
 }
 
-
 void Course::runSecondLeg() {
-    navigator_.turnFor(Side::RIGHT, 450);                                     // S'orienter vers le L suivant (à calibrer).
-    navigator_.driveUntil();                                                  // Sauter jusqu'au L suivant.
-    navigator_.followUntil(LinePosition::SLIGHT_RIGHT);                       // Se réajuster au cas où le saut a raté la ligne.
+    navigator_.turnFor(Side::RIGHT, 500);                                     // S'orienter vers le L suivant (à calibrer).
+    if (!navigator_.driveUntil(LinePosition::ANY, SAFETYTIME)) {
+        navigator_.turnUntil(Side::LEFT);
+    }                                                 // Sauter jusqu'au L suivant.
+    // navigator_.followUntil(LinePosition::SLIGHT_RIGHT);                       // Se réajuster au cas où le saut a raté la ligne.
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);   // Suivre, ligne gardée à droite, jusqu'à perdre la ligne.
-    navigator_.driveUntil();
+    navigator_.driveFor(200);
+    navigator_.turnFor(Side::LEFT, 100);
+    if (!navigator_.driveUntil(LinePosition::ANY, 1700)) {
+        navigator_.turnUntil(Side::RIGHT);
+        navigator_.turnUntil(Side::RIGHT);
+    } else {
+        LinePosition position = navigator_.getLinePosition();   // Une seule lecture du capteur.
+        bool isLineLeft = (position == LinePosition::FAR_LEFT
+                        || position == LinePosition::SLIGHT_LEFT
+                        || position == LinePosition::CORNER_LEFT);
+        if (!isLineLeft) {
+            navigator_.driveFor(400);
+            navigator_.turnUntil(Side::RIGHT);
+        }
+    }
+
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
     navigator_.driveFor(500);                                                 // Avancer pour s'éloigner de la ligne (à calibrer).
     navigator_.turnFor(Side::RIGHT, 500);                                     // S'éloigner du point vert pour être sûr de détecter le poteau.
 }
 
-
 void Course::enterParking() {
-    navigator_.driveUntil(LinePosition::LOST);
-    navigator_.driveUntil();     // Avancer jusqu'à atteindre l'arête du carré.
-    navigator_.driveFor(1100);   // S'éloigner de l'arête pour ne plus voir de ligne (LOST) avant de pivoter (à calibrer).
-
-    navigator_.turnOntoLine(Side::RIGHT);
-
+    if (!navigator_.driveUntil(LinePosition::ANY, 3000))       // Avancer jusqu'à atteindre l'arête du carré.
+    {
+        navigator_.turnUntil(Side::LEFT);
+    } else {
+        LinePosition savedPosition = navigator_.getLinePosition();
+        navigator_.driveFor(1200);   // S'éloigner de l'arête pour ne plus voir de ligne (LOST) avant de pivoter (à calibrer).
+        navigator_.catchLine(savedPosition, Side::RIGHT);   // Rattraper l'arête : sans côté, à droite (miroir actif pour un départ en A : gauche physique).
+    }
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
     // Plus de ligne à suivre entre les marqueurs jaunes : on se place par durées.
-    navigator_.turnFor(Side::LEFT, 1300);   // S'orienter vers l'espace entre les 4 marqueurs jaunes (à calibrer).
-    navigator_.driveFor(1600);              // Avancer jusqu'au centre des 4 marqueurs jaunes (à calibrer).
+    navigator_.turnFor(Side::LEFT, 1100);   // S'orienter vers l'espace entre les 4 marqueurs jaunes (à calibrer).
+    navigator_.driveFor(1500);              // Avancer jusqu'au centre des 4 marqueurs jaunes (à calibrer).
 }
 
 
@@ -182,7 +205,7 @@ void Course::exitParking() {
             navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
             navigator_.driveFor(1100);   // Dépasser le coin (à calibrer).
 
-            navigator_.turnOntoLine(Side::RIGHT, LinePosition::SLIGHT_LEFT);      // Revenir sur la ligne, qui finit à gauche.
+            navigator_.turnUntil(Side::RIGHT, LinePosition::CENTER);         // Revenir sur la ligne, qui finit à gauche.
         }
         navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);
     } else {
@@ -196,12 +219,20 @@ void Course::exitParking() {
     // Le côté du pivot et le côté où la ligne est gardée dépendent du trajet :
     // à droite pour un trajet droit, à gauche après la diagonale (L symétrique).
     LinePosition endPlacement = isStraightPath ? LinePosition::SLIGHT_RIGHT : LinePosition::SLIGHT_LEFT;
-    Side turnSide = isStraightPath ? Side::RIGHT : Side::LEFT;
 
-    navigator_.driveUntil();
-
-    navigator_.driveFor(600);                                                     // S'éloigner de la ligne pour bien s'aligner.
-    navigator_.turnOntoLine(turnSide, endPlacement);
+    if (!navigator_.driveUntil(LinePosition::ANY, 3000))       // Avancer jusqu'à atteindre l'arête du carré.
+    {
+        navigator_.turnUntil(Side::RIGHT);
+    } else {
+        LinePosition savedPosition = navigator_.getLinePosition();
+        navigator_.driveFor(600);                                                     // S'éloigner de la ligne pour bien s'aligner.
+        // Sans côté (CROSSING, CENTER...) : selon l'arrivée (C : gauche, D : droite).
+        // Le miroir vaut ici (départ == B) : on le met selon l'arrivée pour ce pivot, puis on le rétablit.
+        bool isMirrored = navigator_.getMirrored();
+        navigator_.mirror(finish_ == Corner::D);
+        navigator_.catchLine(savedPosition, Side::LEFT);
+        navigator_.mirror(isMirrored);
+    }
     navigator_.followUntil(LinePosition::LOST, endPlacement);
 }
 
@@ -209,10 +240,16 @@ void Course::exitParking() {
 void Course::transfer() {
     // Entrer dans le carré du milieu (y = 17, vers l'est).
     navigator_.driveUntil(LinePosition::LOST);   // Quitter la ligne actuelle.
-    navigator_.driveUntil();                     // Toucher le carré.
-    navigator_.driveFor(600);                    // Entrer dans le carré (à calibrer).
+    if (!navigator_.driveUntil(LinePosition::ANY, 3000))       // Avancer jusqu'à atteindre l'arête du carré.
+    {
+        navigator_.turnUntil(Side::LEFT);
+    }                  // Toucher le carré.
 
-    navigator_.turnOntoLine(Side::RIGHT, LinePosition::SLIGHT_RIGHT);   // Rattraper le côté du bas, ligne à droite.
+
+    LinePosition savedPosition = navigator_.getLinePosition();
+    navigator_.driveFor(1100);                    // Entrer dans le carré (à calibrer).
+
+    navigator_.catchLine(savedPosition, Side::RIGHT);   // Rattraper le côté du bas : ligne vue à gauche -> gauche, sinon droite.
 
     // Suivre l'intérieur du carré (ligne à droite) et tourner à gauche à 2 coins :
     // est -> nord -> ouest.
@@ -221,15 +258,19 @@ void Course::transfer() {
         navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
         navigator_.driveFor(1100);   // Avancer dans le coin (à calibrer).
 
-        navigator_.turnOntoLine(Side::LEFT, LinePosition::SLIGHT_RIGHT);   // Tourner vers le côté suivant, ligne à droite.
+        navigator_.turnUntil(Side::LEFT, LinePosition::CENTER);      // Tourner vers le côté suivant, ligne à droite.
     }
 
     // Côté du haut (vers l'ouest), puis tout droit jusqu'au L (y = 31).
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
-    navigator_.driveUntil();    // Jusqu'au L.
-    navigator_.driveFor(600);   // Avancer sur le L (à calibrer).
 
-    // Le bras du L est au nord : pivoter à gauche jusqu'à l'avoir à gauche.
-    navigator_.turnOntoLine(Side::LEFT, LinePosition::SLIGHT_LEFT);
+    if (!navigator_.driveUntil(LinePosition::ANY, 3000))       // Avancer jusqu'à atteindre l'arête du carré.
+    {
+        navigator_.turnUntil(Side::RIGHT);
+    } else {
+        LinePosition savedPosition = navigator_.getLinePosition();
+        navigator_.driveFor(600);                                                     // S'éloigner de la ligne pour bien s'aligner.
+        navigator_.catchLine(savedPosition);   // Rattraper le L, du côté où la ligne a été vue.
+    }
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_LEFT);   // Suivre le L, ligne à gauche.
 }
