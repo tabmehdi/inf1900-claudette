@@ -3,6 +3,8 @@
 // Description : Déplacements du robot sur la table : suivre une ligne noire
 //               (centrée ou sur un côté du capteur), rouler (vers l'avant ou
 //               vers l'arrière) ou pivoter jusqu'à une ligne ou pendant une durée,
+//               rattraper une ligne du côté où elle a été vue, se mettre d'équerre
+//               sur une ligne perpendiculaire, se décaler de côté sans changer de cap,
 //               et pivoter en cherchant un poteau.
 //               Chaque pivot démarre par une courte impulsion à pleine puissance,
 //               et chaque arrêt freine activement le robot (impulsion inverse).
@@ -34,7 +36,8 @@ public:
 
     bool followUntil(LinePosition target, LinePosition linePlacement = LinePosition::CENTER);
     bool alignTo(LinePosition target = LinePosition::CROSSING, Direction direction = Direction::BACKWARD);
-    bool driveUntil(LinePosition target = LinePosition::ANY, uint16_t maxTimeMs = 10000, Direction direction = Direction::FORWARD);
+    bool driveUntil(LinePosition target = LinePosition::ANY, uint16_t maxTimeMs = TIMEOUT_MS,
+                    Direction direction = Direction::FORWARD);
     void driveFor(uint16_t durationMs, Direction direction = Direction::FORWARD);
     bool turnUntil(Side side, LinePosition target = LinePosition::ANY);
     bool catchLine(LinePosition savedPosition, Side defaultSide = Side::LEFT);
@@ -46,6 +49,8 @@ public:
 
 private:
     enum class Motion : uint8_t { STOPPED, FORWARD, BACKWARD, PIVOT_LEFT, PIVOT_RIGHT };
+
+    static constexpr uint16_t TIMEOUT_MS = 10000;   // Délai maximal avant d'abandonner une action.
 
     void drive(uint8_t leftPercent, uint8_t rightPercent, Direction direction = Direction::FORWARD);
     void pivot(Side side);

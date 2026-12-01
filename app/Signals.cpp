@@ -12,15 +12,13 @@ Signals::Signals(LED& led, Sound& sound)
 
 
 void Signals::confirmChoice(Color color) {
-    // Confirmation d'un choix (énoncé) : DEL à 4 Hz pendant 2 s, soit 8 fois 125 ms.
+    // Confirme un choix : DEL à 4 Hz pendant 2 s.
     blink(color, 125, 8);
 }
 
 
 void Signals::ready(Button& interruptButton) {
-    // Prêt (énoncé) : DEL ambre jusqu'à un appui complet sur Interrupt,
-    // puis DEL éteinte et attente de 2 s.
-    // Chaque setColor(AMBER) ne fait qu'un cycle de 10 ms : on le répète en boucle.
+    // État prêt : DEL ambre jusqu'à un appui sur Interrupt, puis 2 s d'attente.
     while (!interruptButton.isPressed()) {
         led_.setColor(Color::AMBER);
     }
@@ -33,28 +31,24 @@ void Signals::ready(Button& interruptButton) {
 
 
 void Signals::pole(bool isPoleFound) {
-    // Séquence de l'énoncé : attendre 1 s, puis EN MÊME TEMPS pendant 2 s :
-    // 3 sons de 500 ms séparés de 250 ms (aigus si poteau, graves sinon)
-    // et DEL à 4 Hz ; puis attendre 2 s.
-    // Les 2 s sont découpées en 16 tranches de 125 ms :
-    //   son  : allumé aux tranches 0-3, 6-9 et 12-15 (500 ms allumé, 250 ms éteint)
-    //   DEL  : allumée aux tranches paires (125 ms allumée, 125 ms éteinte = 4 Hz)
-    // Le son est lancé sans durée (non bloquant) pour que la DEL clignote pendant qu'il joue.
+    // Signale le résultat d'une détection (sons et DEL de l'énoncé), puis attend 2 s.
+    // Les 2 s sont découpées en 16 tranches de 125 ms : son aux tranches 0-3, 6-9 et 12-15,
+    // DEL aux tranches paires.
 
-    Delay::wait(500);                             // Avec les 500 ms de Navigator::stop() juste avant, cela fait 1 s après l'arrêt.
+    Delay::wait(500);            // Avec les 500 ms de Navigator::stop() juste avant, cela fait 1 s après l'arrêt.
     Note note = isPoleFound ? Note::A5 : Note::A3;
     Color color = isPoleFound ? Color::GREEN : Color::RED;
-    for (uint8_t slot = 0; slot < 16; slot++) {   // Les 2 s de la séquence, en 16 tranches de 125 ms.
+    for (uint8_t slot = 0; slot < 16; slot++) {
         if (slot == 0 || slot == 6 || slot == 12) {
-            sound_.play(note);                    // Début d'un son de 500 ms.
+            sound_.play(note);   // Début d'un son de 500 ms.
         } else if (slot == 4 || slot == 10) {
-            sound_.stop();                        // Début d'une pause de 250 ms.
+            sound_.stop();       // Début d'une pause de 250 ms.
         }
 
         if (slot % 2 == 0) {
-            led_.setColor(color, 125);   // Allumée 125 ms, puis éteinte.
+            led_.setColor(color, 125);
         } else {
-            Delay::wait(125);            // Éteinte 125 ms.
+            Delay::wait(125);
         }
     }
     sound_.stop();
@@ -63,8 +57,8 @@ void Signals::pole(bool isPoleFound) {
 
 
 void Signals::parking(Button& interrupt) {
-    // Stationnement (énoncé) : alterner rouge/vert à 8 Hz (un cycle rouge + vert toutes les 125 ms)
-    // jusqu'au bouton Interrupt, puis DEL éteinte et attente de 2 s.
+    // Stationnement : alterne rouge et vert à 8 Hz jusqu'à un appui sur Interrupt,
+    // puis 2 s d'attente.
     while (!interrupt.isPressed()) {
         led_.setColor(Color::RED, 62);   // Rouge 62 ms + vert 63 ms = un cycle de 125 ms (8 Hz).
         led_.setColor(Color::GREEN, 63);

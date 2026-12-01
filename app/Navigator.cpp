@@ -7,17 +7,21 @@
 #include "Delay.hpp"
 
 namespace {
-constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 100;   // Vitesse de la roue droite par rapport à la gauche (à calibrer au besoin).
 constexpr uint16_t LOOP_PERIOD_MS = 5;               // Période de lecture du suiveur de ligne.
-constexpr uint16_t TIMEOUT_MS = 10000;               // Délai maximal avant d'abandonner une action.
+
+// Vitesses et arrêts (à calibrer).
+constexpr uint8_t STRAIGHT_SPEED_PERCENT = 65;   // Vitesse en ligne droite et en suivi de ligne.
+constexpr uint8_t PIVOT_SPEED_PERCENT = 50;      // Vitesse des pivots.
+constexpr uint16_t BRAKE_PULSE_MS = 170;         // Durée de l'impulsion inverse du freinage actif.
+constexpr uint16_t ACTION_PAUSE_MS = 500;        // Pause après chaque action, pour que le robot soit immobile.
 
 // alignTo() (à calibrer).
-constexpr uint16_t ALIGN_TOLERANCE_MS = 30;          // Écart maximal accepté entre le premier contact et la cible.
-constexpr uint16_t ALIGN_STEP_MS = 20;               // Durée d'un petit pas de pivot.
-constexpr uint8_t ALIGN_MAX_TRIES = 8;               // Nombre maximal d'essais avant d'abandonner.
+constexpr uint16_t ALIGN_TOLERANCE_MS = 30;   // Écart maximal accepté entre le premier contact et la cible.
+constexpr uint16_t ALIGN_STEP_MS = 20;        // Durée d'un petit pas de pivot.
+constexpr uint8_t ALIGN_MAX_TRIES = 8;        // Nombre maximal d'essais avant d'abandonner.
 
 // scootOver() (à calibrer).
-constexpr uint16_t SCOOT_STEP_MS = 700;              // Durée de chaque pas d'une seule roue.
+constexpr uint16_t SCOOT_STEP_MS = 700;   // Durée de chaque pas d'une seule roue.
 }
 
 
@@ -25,7 +29,7 @@ Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
                      LineSensor& lineSensor, DistanceSensor& distanceSensor)
     : leftWheel_(leftWheel), rightWheel_(rightWheel), lineSensor_(lineSensor),
       distanceSensor_(distanceSensor), isMirrored_(false),
-      speedPercent_(65), pivotSpeedPercent_(50),   // Vitesses en ligne droite et en pivot (à calibrer).
+      speedPercent_(STRAIGHT_SPEED_PERCENT), pivotSpeedPercent_(PIVOT_SPEED_PERCENT),
       lastMotion_(Motion::STOPPED) {
 }
 
@@ -61,20 +65,10 @@ bool Navigator::followUntil(LinePosition target, LinePosition linePlacement) {
 
 
 bool Navigator::alignTo(LinePosition target, Direction direction) {
-    // Met le robot d'équerre sur une ligne perpendiculaire, jusqu'à lire target :
-    // CROSSING (11111), CORNER_LEFT (00111, ligne à gauche) ou CORNER_RIGHT (11100, ligne à droite).
-    // direction : sens de l'approche. FORWARD : la ligne est devant le capteur ;
-    // BACKWARD : la ligne est derrière le capteur, le robot recule vers elle.
-    // Une ligne sous le milieu du capteur (CENTER, SLIGHT_LEFT, SLIGHT_RIGHT) est ignorée,
-    // comme LOST : c'est la ligne suivie dans le sens de la marche, pas la ligne perpendiculaire.
-    // En roulant tout droit vers la ligne, le temps entre le premier contact et target mesure
-    // l'angle du robot. Court : aligné. Sinon : repasser du côté de départ de la ligne,
-    // pivoter d'un petit pas, puis recommencer.
-    // Le côté qui touche en premier est en avance dans le sens de l'approche :
-    //   en avançant, pivoter vers ce côté (ligne vue à gauche : petit pivot à gauche) ;
-    //   en reculant, pivoter vers l'autre côté (ligne vue à gauche : petit pivot à droite).
-    // En miroir, seule la cible est inversée (CORNER_LEFT <-> CORNER_RIGHT) ; le côté du pas
-    // suit ce que le capteur voit physiquement.
+    // Met le robot d'équerre sur la ligne perpendiculaire (target), en s'en approchant dans le sens
+    // direction. Retourne false si aucune ligne n'est trouvée.
+    // Le temps entre le premier contact et la cible mesure l'angle du robot : s'il est trop long,
+    // le robot recule, pivote d'un petit pas et recommence.
     if (isMirrored_) {
         target = LineSensor::mirrored(target);
     }
@@ -116,7 +110,7 @@ bool Navigator::alignTo(LinePosition target, Direction direction) {
         }
         if (isNoLine(position)) {
             stop();
-            return false;   // Aucune ligne dans le sens de l'approche.
+            return false;
         }
 
         bool isLeftFirst = (position == LinePosition::FAR_LEFT
@@ -139,11 +133,11 @@ bool Navigator::alignTo(LinePosition target, Direction direction) {
 
         // Repasser du côté de départ (le robot est sur la ligne, ou l'a dépassée).
         if (isNoLine(lineSensor_.getPosition())) {
-            driveUntilLine(retreat, true);    // Ligne dépassée : revenir dessus.
+            driveUntilLine(retreat, true);   // Ligne dépassée : revenir dessus.
         }
         driveUntilLine(retreat, false);
 
-        // Petit pas de pivot (voir le sens plus haut).
+        // Petit pas de pivot pour ramener le côté touché en premier (en avance) : vers ce côté en avançant, vers l'autre en reculant.
         // pivot() inverse le côté en miroir : on passe le côté opposé pour l'annuler.
         if (isLeftFirst || isRightFirst) {
             bool isTurningLeft = isForward ? isLeftFirst : isRightFirst;
@@ -156,9 +150,8 @@ bool Navigator::alignTo(LinePosition target, Direction direction) {
 
 
 bool Navigator::driveUntil(LinePosition target, uint16_t maxTimeMs, Direction direction) {
-    // Rouler tout droit (vers l'avant par défaut, ou vers l'arrière) jusqu'à la cible.
-    // Le capteur est à l'avant : en reculant, le robot a déjà passé la ligne
-    // quand le capteur la voit.
+    // Roule tout droit (avant ou arrière) jusqu'à la cible, au plus maxTimeMs.
+    // Retourne false si elle n'est pas atteinte.
     if (isMirrored_) {
         target = LineSensor::mirrored(target);
     }
@@ -184,8 +177,7 @@ void Navigator::driveFor(uint16_t durationMs, Direction direction) {
 
 
 bool Navigator::turnUntil(Side side, LinePosition target) {
-    // Le robot est souvent encore sur l'ancienne ligne : il doit d'abord la
-    // perdre (LOST) avant d'accepter la cible, sinon il s'arrêterait tout de suite.
+    // Pivote jusqu'à la cible, après avoir quitté la ligne de départ.
     if (isMirrored_) {
         target = LineSensor::mirrored(target);
     }
@@ -208,15 +200,8 @@ bool Navigator::turnUntil(Side side, LinePosition target) {
 
 
 bool Navigator::catchLine(LinePosition savedPosition, Side defaultSide) {
-    // Rattrape la ligne après un driveUntil() suivi d'un driveFor().
-    // Si un capteur voit déjà une ligne : ne pas tourner (turnUntil attendrait d'abord
-    // LOST et ferait sortir le robot de la ligne qu'il doit suivre).
-    // Sinon, pivoter du côté où la ligne a été vue juste après le driveUntil() :
-    // à droite (FAR_RIGHT, SLIGHT_RIGHT, CORNER_RIGHT), à gauche (FAR_LEFT, SLIGHT_LEFT, CORNER_LEFT),
-    // ou vers defaultSide si le motif ne donne pas de côté (CENTER, CROSSING, UNKNOWN, LOST) ;
-    // puis s'arrêter sur la première ligne touchée.
-    // En miroir, savedPosition vient du capteur (jamais inversée) : on l'inverse ici pour la
-    // comparer aux côtés tels qu'écrits ; le côté du pivot (et defaultSide) est inversé par turnUntil.
+    // Pivote vers la ligne, du côté où elle a été vue (savedPosition),
+    // sauf si elle est déjà sous le capteur.
     if (lineSensor_.getPosition() != LinePosition::LOST) {
         return true;
     }
@@ -225,21 +210,9 @@ bool Navigator::catchLine(LinePosition savedPosition, Side defaultSide) {
         savedPosition = LineSensor::mirrored(savedPosition);
     }
 
-    Side side = defaultSide;
-    switch (savedPosition) {
-        case LinePosition::FAR_RIGHT:
-        case LinePosition::SLIGHT_RIGHT:
-        // case LinePosition::CORNER_RIGHT:
-            side = Side::RIGHT;
-            break;
-        case LinePosition::FAR_LEFT:
-        case LinePosition::SLIGHT_LEFT:
-        // case LinePosition::CORNER_LEFT:
-            side = Side::LEFT;
-            break;
-        default:   // CENTER, CROSSING, UNKNOWN, LOST : aucun côté, on suit le trajet.
-            break;
-    }
+    // Seules FAR et SLIGHT donnent un côté (décalage non nul) ; sinon, defaultSide.
+    int8_t offset = LineSensor::toOffset(savedPosition);
+    Side side = (offset > 0) ? Side::RIGHT : (offset < 0) ? Side::LEFT : defaultSide;
     return turnUntil(side);
 }
 
@@ -250,11 +223,7 @@ LinePosition Navigator::getLinePosition() {
 
 
 void Navigator::scootOver(Side side, uint8_t nScoots) {
-    // Déplace le robot de côté, sans changer son cap, nScoots fois. Chaque décalage se fait
-    // en 4 pas d'une seule roue : première roue en avant, seconde en avant,
-    // première en arrière, seconde en arrière.
-    // Commencer par la roue gauche décale le robot vers la droite, et inversement.
-    // En miroir, le côté est inversé, comme pour les pivots.
+    // Décale le robot de côté, sans changer son cap, nScoots fois.
     bool isMovingRight = (side == Side::RIGHT) != isMirrored_;
     Side firstWheel = isMovingRight ? Side::LEFT : Side::RIGHT;
     Side secondWheel = isMovingRight ? Side::RIGHT : Side::LEFT;
@@ -276,11 +245,7 @@ void Navigator::turnFor(Side side, uint16_t durationMs) {
 
 
 ScanResult Navigator::scanForPole() {
-    // Pivote vers la droite (vers la gauche en miroir) et s'arrête sur le poteau,
-    // ou sur la prochaine ligne vue après avoir quitté la ligne de départ.
-    // La ligne est lue toutes les 5 ms pour ne pas la manquer ; la distance,
-    // une fois sur 10 (toutes les 50 ms), car le capteur ne fait une nouvelle
-    // mesure que toutes les ~40 ms.
+    // Pivote jusqu'au poteau ou jusqu'à la prochaine ligne, et retourne ce qui a été trouvé.
     distanceSensor_.reset();
     bool hasLeftLine = false;
     uint8_t nLoops = 0;
@@ -295,7 +260,7 @@ ScanResult Navigator::scanForPole() {
         }
 
         nLoops++;
-        if (nLoops == 10) {   // Une mesure de distance tous les 10 tours de 5 ms, soit toutes les 50 ms (le capteur en produit une toutes les ~40 ms).
+        if (nLoops == 10) {   // Une mesure de distance toutes les 50 ms (le capteur en produit une toutes les ~40 ms).
             nLoops = 0;
             if (distanceSensor_.isObjectDetected()) {
                 stop();
@@ -310,26 +275,25 @@ ScanResult Navigator::scanForPole() {
 
 
 void Navigator::stop() {
-    // Freinage actif : une courte impulsion dans le sens opposé au dernier mouvement
-    // annule l'élan du robot, au lieu de le laisser rouler sur sa lancée.
+    // Arrête le robot avec un freinage actif, puis marque une pause.
     switch (lastMotion_) {
         case Motion::FORWARD:
             leftWheel_.setDirection(Direction::BACKWARD);
             rightWheel_.setDirection(Direction::BACKWARD);
             break;
-        case Motion::BACKWARD:      // Freiner une marche arrière : pousser vers l'avant.
+        case Motion::BACKWARD:
             leftWheel_.setDirection(Direction::FORWARD);
             rightWheel_.setDirection(Direction::FORWARD);
             break;
-        case Motion::PIVOT_LEFT:    // Freiner un pivot à gauche : pousser vers la droite.
+        case Motion::PIVOT_LEFT:
             leftWheel_.setDirection(Direction::FORWARD);
             rightWheel_.setDirection(Direction::BACKWARD);
             break;
-        case Motion::PIVOT_RIGHT:   // Freiner un pivot à droite : pousser vers la gauche.
+        case Motion::PIVOT_RIGHT:
             leftWheel_.setDirection(Direction::BACKWARD);
             rightWheel_.setDirection(Direction::FORWARD);
             break;
-        case Motion::STOPPED:       // Déjà arrêté : rien à freiner.
+        case Motion::STOPPED:   // Déjà arrêté : rien à freiner.
             break;
     }
     bool isMoving = (lastMotion_ != Motion::STOPPED);
@@ -337,17 +301,16 @@ void Navigator::stop() {
         bool isStraight = (lastMotion_ == Motion::FORWARD || lastMotion_ == Motion::BACKWARD);
         uint8_t brakeSpeedPercent = isStraight ? speedPercent_ : pivotSpeedPercent_;
         leftWheel_.setSpeed(brakeSpeedPercent);
-        rightWheel_.setSpeed(brakeSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
-        Delay::wait(170);           // Impulsion de freinage, mesurée à 50 % en ligne droite et en pivot (piles NiMH).
+        rightWheel_.setSpeed(brakeSpeedPercent);
+        Delay::wait(BRAKE_PULSE_MS);
     }
     leftWheel_.stop();
     rightWheel_.stop();
     lastMotion_ = Motion::STOPPED;
 
-    // Pause de 500 ms après chaque action, pour que le robot soit immobile avant la suivante.
     // Seulement s'il bougeait : un stop() sur un robot déjà arrêté ne fait rien.
     if (isMoving) {
-        Delay::wait(500);
+        Delay::wait(ACTION_PAUSE_MS);
     }
 }
 
@@ -356,15 +319,13 @@ void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direc
     leftWheel_.setDirection(direction);
     rightWheel_.setDirection(direction);
     leftWheel_.setSpeed(leftPercent);
-    rightWheel_.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
+    rightWheel_.setSpeed(rightPercent);
     lastMotion_ = (direction == Direction::FORWARD) ? Motion::FORWARD : Motion::BACKWARD;
 }
 
 
 void Navigator::driveOneWheel(Side wheel, Direction direction, uint16_t durationMs) {
-    // Fait tourner une seule roue (côté physique, jamais inversé en miroir) à la vitesse
-    // normale (speedPercent_) pendant durationMs ; l'autre roue reste arrêtée. Arrêt sans freinage actif
-    // (l'impulsion de stop() pousserait les deux roues).
+    // Fait tourner une seule roue pendant durationMs, sans freinage actif.
     Wheel& movingWheel = (wheel == Side::LEFT) ? leftWheel_ : rightWheel_;
     Wheel& stoppedWheel = (wheel == Side::LEFT) ? rightWheel_ : leftWheel_;
 
@@ -378,7 +339,7 @@ void Navigator::driveOneWheel(Side wheel, Direction direction, uint16_t duration
 
 
 void Navigator::pivot(Side side) {
-    // En miroir, gauche et droite s'échangent.
+    // Démarre un pivot sur place (côté inversé en miroir).
     bool isTurningLeft = (side == Side::LEFT) != isMirrored_;
     Motion motion = isTurningLeft ? Motion::PIVOT_LEFT : Motion::PIVOT_RIGHT;
     leftWheel_.setDirection(isTurningLeft ? Direction::BACKWARD : Direction::FORWARD);
@@ -389,7 +350,7 @@ void Navigator::pivot(Side side) {
     if (lastMotion_ != motion) {
         leftWheel_.setSpeed(100);
         rightWheel_.setSpeed(100);
-        Delay::wait(100);   // Durée de l'impulsion de démarrage.
+        Delay::wait(100);
     }
     leftWheel_.setSpeed(pivotSpeedPercent_);
     rightWheel_.setSpeed(pivotSpeedPercent_);
@@ -398,13 +359,7 @@ void Navigator::pivot(Side side) {
 
 
 void Navigator::correct(LinePosition position, LinePosition linePlacement) {
-    // Compare la position de la ligne à la position voulue (le centre par défaut,
-    // ou un côté pour longer la ligne). Petit écart : la roue du côté de la ligne
-    // passe à mi-vitesse ; grand écart (ligne loin ou perdue) : elle s'arrête,
-    // pour tourner plus fort vers la ligne.
-    // Ligne perdue : elle est sortie du côté où on l'a vue en dernier.
-    // Le paramètre position vient du capteur : il n'est jamais inversé. Le paramètre
-    // linePlacement est déjà inversé par followUntil si le robot est en miroir.
+    // Ajuste la vitesse des roues pour ramener la ligne à la position voulue (linePlacement).
     int8_t offset = LineSensor::toOffset(position);
     if (position == LinePosition::LOST) {
         int8_t lastOffset = LineSensor::toOffset(lineSensor_.getLastKnownPosition());
@@ -412,7 +367,7 @@ void Navigator::correct(LinePosition position, LinePosition linePlacement) {
     }
     int8_t error = offset - LineSensor::toOffset(linePlacement);
 
-    // Vitesse de la roue intérieure : mi-vitesse pour un petit écart, arrêt pour un grand.
+    // Vitesse de la roue intérieure : la moitié pour un petit écart, le tiers pour un grand.
     uint8_t innerSpeedPercent = (error == 1 || error == -1) ? speedPercent_ / 2 : speedPercent_ / 3;
 
     if (error < 0) {

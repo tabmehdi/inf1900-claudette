@@ -21,9 +21,9 @@ public:
     void pole(bool isPoleFound);
     void parking(Button& interrupt);
     void arrival(uint8_t nPoles);
-    void off();
 
 private:
+    void off();
     void blink(Color color, uint16_t halfPeriodMs, uint8_t nBlinks);
 
     LED& led_;
