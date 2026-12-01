@@ -39,6 +39,7 @@ public:
     bool turnUntil(Side side, LinePosition target = LinePosition::ANY);
     bool catchLine(LinePosition savedPosition, Side defaultSide = Side::LEFT);
     void turnFor(Side side, uint16_t durationMs);
+    void scootOver(Side side, uint8_t nScoots = 1);
     LinePosition getLinePosition();
     ScanResult scanForPole();
     void stop();
@@ -48,6 +49,7 @@ private:
 
     void drive(uint8_t leftPercent, uint8_t rightPercent, Direction direction = Direction::FORWARD);
     void pivot(Side side);
+    void driveOneWheel(Side wheel, Direction direction, uint16_t durationMs);
     void correct(LinePosition position, LinePosition linePlacement);
 
     Wheel& leftWheel_;

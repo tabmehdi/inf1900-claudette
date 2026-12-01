@@ -13,8 +13,11 @@ constexpr uint16_t TIMEOUT_MS = 10000;               // Délai maximal avant d'a
 
 // alignTo() (à calibrer).
 constexpr uint16_t ALIGN_TOLERANCE_MS = 30;          // Écart maximal accepté entre le premier contact et la cible.
-constexpr uint16_t ALIGN_STEP_MS = 40;               // Durée d'un petit pas de pivot.
+constexpr uint16_t ALIGN_STEP_MS = 20;               // Durée d'un petit pas de pivot.
 constexpr uint8_t ALIGN_MAX_TRIES = 8;               // Nombre maximal d'essais avant d'abandonner.
+
+// scootOver() (à calibrer).
+constexpr uint16_t SCOOT_STEP_MS = 700;              // Durée de chaque pas d'une seule roue.
 }
 
 
@@ -22,7 +25,7 @@ Navigator::Navigator(Wheel& leftWheel, Wheel& rightWheel,
                      LineSensor& lineSensor, DistanceSensor& distanceSensor)
     : leftWheel_(leftWheel), rightWheel_(rightWheel), lineSensor_(lineSensor),
       distanceSensor_(distanceSensor), isMirrored_(false),
-      speedPercent_(60), pivotSpeedPercent_(50),   // Vitesses en ligne droite et en pivot (à calibrer).
+      speedPercent_(65), pivotSpeedPercent_(50),   // Vitesses en ligne droite et en pivot (à calibrer).
       lastMotion_(Motion::STOPPED) {
 }
 
@@ -226,12 +229,12 @@ bool Navigator::catchLine(LinePosition savedPosition, Side defaultSide) {
     switch (savedPosition) {
         case LinePosition::FAR_RIGHT:
         case LinePosition::SLIGHT_RIGHT:
-        case LinePosition::CORNER_RIGHT:
+        // case LinePosition::CORNER_RIGHT:
             side = Side::RIGHT;
             break;
         case LinePosition::FAR_LEFT:
         case LinePosition::SLIGHT_LEFT:
-        case LinePosition::CORNER_LEFT:
+        // case LinePosition::CORNER_LEFT:
             side = Side::LEFT;
             break;
         default:   // CENTER, CROSSING, UNKNOWN, LOST : aucun côté, on suit le trajet.
@@ -243,6 +246,25 @@ bool Navigator::catchLine(LinePosition savedPosition, Side defaultSide) {
 
 LinePosition Navigator::getLinePosition() {
     return lineSensor_.getPosition();
+}
+
+
+void Navigator::scootOver(Side side, uint8_t nScoots) {
+    // Déplace le robot de côté, sans changer son cap, nScoots fois. Chaque décalage se fait
+    // en 4 pas d'une seule roue : première roue en avant, seconde en avant,
+    // première en arrière, seconde en arrière.
+    // Commencer par la roue gauche décale le robot vers la droite, et inversement.
+    // En miroir, le côté est inversé, comme pour les pivots.
+    bool isMovingRight = (side == Side::RIGHT) != isMirrored_;
+    Side firstWheel = isMovingRight ? Side::LEFT : Side::RIGHT;
+    Side secondWheel = isMovingRight ? Side::RIGHT : Side::LEFT;
+
+    for (uint8_t scoot = 0; scoot < nScoots; scoot++) {
+        driveOneWheel(firstWheel, Direction::FORWARD, SCOOT_STEP_MS);
+        driveOneWheel(secondWheel, Direction::FORWARD, SCOOT_STEP_MS);
+        driveOneWheel(firstWheel, Direction::BACKWARD, SCOOT_STEP_MS);
+        driveOneWheel(secondWheel, Direction::BACKWARD, SCOOT_STEP_MS);
+    }
 }
 
 
@@ -316,7 +338,7 @@ void Navigator::stop() {
         uint8_t brakeSpeedPercent = isStraight ? speedPercent_ : pivotSpeedPercent_;
         leftWheel_.setSpeed(brakeSpeedPercent);
         rightWheel_.setSpeed(brakeSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
-        Delay::wait(140);           // Impulsion de freinage, mesurée à 50 % en ligne droite et en pivot (piles NiMH).
+        Delay::wait(170);           // Impulsion de freinage, mesurée à 50 % en ligne droite et en pivot (piles NiMH).
     }
     leftWheel_.stop();
     rightWheel_.stop();
@@ -336,6 +358,22 @@ void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direc
     leftWheel_.setSpeed(leftPercent);
     rightWheel_.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
     lastMotion_ = (direction == Direction::FORWARD) ? Motion::FORWARD : Motion::BACKWARD;
+}
+
+
+void Navigator::driveOneWheel(Side wheel, Direction direction, uint16_t durationMs) {
+    // Fait tourner une seule roue (côté physique, jamais inversé en miroir) à la vitesse
+    // normale (speedPercent_) pendant durationMs ; l'autre roue reste arrêtée. Arrêt sans freinage actif
+    // (l'impulsion de stop() pousserait les deux roues).
+    Wheel& movingWheel = (wheel == Side::LEFT) ? leftWheel_ : rightWheel_;
+    Wheel& stoppedWheel = (wheel == Side::LEFT) ? rightWheel_ : leftWheel_;
+
+    stoppedWheel.stop();
+    movingWheel.setDirection(direction);
+    movingWheel.setSpeed(speedPercent_);
+    Delay::wait(durationMs);
+    movingWheel.stop();
+    lastMotion_ = Motion::STOPPED;
 }
 
 
@@ -375,7 +413,7 @@ void Navigator::correct(LinePosition position, LinePosition linePlacement) {
     int8_t error = offset - LineSensor::toOffset(linePlacement);
 
     // Vitesse de la roue intérieure : mi-vitesse pour un petit écart, arrêt pour un grand.
-    uint8_t innerSpeedPercent = (error == 1 || error == -1) ? speedPercent_ / 2 : 0;
+    uint8_t innerSpeedPercent = (error == 1 || error == -1) ? speedPercent_ / 2 : speedPercent_ / 3;
 
     if (error < 0) {
         drive(innerSpeedPercent, speedPercent_);   // Ligne trop à gauche : tourner à gauche.
