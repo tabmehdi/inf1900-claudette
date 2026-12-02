@@ -1,0 +1,20 @@
+# Build output
+build/
+*.o
+*.d
+*.a
+*.elf
+*.hex
+*.map
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+

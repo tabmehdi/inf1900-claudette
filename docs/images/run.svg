@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/>
+    </marker>
+    <style>
+      .box  { fill: #eef2ff; stroke: #6366f1; stroke-width: 2; }
+      .end  { fill: #e0e7ff; stroke: #4f46e5; stroke-width: 2.5; }
+      .text { fill: #1e1b4b; text-anchor: middle; dominant-baseline: middle; }
+      .bold { font-weight: 600; }
+      .link { stroke: #6366f1; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <!-- Row 1: left to right -->
+  <rect class="end" x="25" y="30" width="250" height="80" rx="40"/>
+  <text class="text bold" x="150" y="58">Choosing start and finish</text>
+  <text class="text" x="150" y="84">LED turns amber when ready</text>
+
+  <rect class="box" x="325" y="30" width="250" height="80" rx="8"/>
+  <text class="text bold" x="450" y="58">Scanning for pole 1</text>
+  <text class="text" x="450" y="84">beeps and LED show the result</text>
+
+  <rect class="box" x="625" y="30" width="250" height="80" rx="8"/>
+  <text class="text bold" x="750" y="58">Heading to pole 2</text>
+  <text class="text" x="750" y="84">through the central square</text>
+
+  <path class="link" d="M275,70 L323,70"/>
+  <path class="link" d="M575,70 L623,70"/>
+  <path class="link" d="M750,110 L750,158"/>
+
+  <!-- Row 2: right to left -->
+  <rect class="box" x="625" y="160" width="250" height="80" rx="8"/>
+  <text class="text bold" x="750" y="188">Scanning for pole 2</text>
+  <text class="text" x="750" y="214">beeps and LED show the result</text>
+
+  <rect class="box" x="325" y="160" width="250" height="80" rx="8"/>
+  <text class="text bold" x="450" y="188">Parking in the center</text>
+  <text class="text" x="450" y="214">LED blinks at 8 Hz</text>
+
+  <rect class="box" x="25" y="160" width="250" height="80" rx="8"/>
+  <text class="text bold" x="150" y="188">Scanning for pole 3</text>
+  <text class="text" x="150" y="214">beeps and LED show the result</text>
+
+  <path class="link" d="M625,200 L577,200"/>
+  <path class="link" d="M325,200 L277,200"/>
+  <path class="link" d="M150,240 L150,288"/>
+
+  <!-- Row 3: left to right -->
+  <rect class="box" x="25" y="290" width="250" height="80" rx="8"/>
+  <text class="text bold" x="150" y="318">Heading to pole 4</text>
+  <text class="text" x="150" y="344">through the central square</text>
+
+  <rect class="box" x="325" y="290" width="250" height="80" rx="8"/>
+  <text class="text bold" x="450" y="318">Scanning for pole 4</text>
+  <text class="text" x="450" y="344">beeps and LED show the result</text>
+
+  <rect class="end" x="625" y="290" width="250" height="80" rx="40"/>
+  <text class="text bold" x="750" y="318">Arriving at C or D</text>
+  <text class="text" x="750" y="344">LED shows the pole count</text>
+
+  <path class="link" d="M275,330 L323,330"/>
+  <path class="link" d="M575,330 L623,330"/>
+</svg>
