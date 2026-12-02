@@ -8,8 +8,8 @@
 namespace {
 // Délais maximaux de driveUntil() : au-delà, la ligne a été manquée et on la cherche en pivotant (à calibrer).
 constexpr uint16_t DIAG_SAFETY_TIME_MS = 1800;    // Saut en diagonale vers le L suivant.
-constexpr uint16_t CROSS_SAFETY_TIME_MS = 1800;   // Traversée tout droit jusqu'à la ligne suivante.
-constexpr uint16_t EXIT_SAFETY_TIME_MS = 2500;    // Trajet jusqu'à l'arête du carré ou jusqu'au L.
+constexpr uint16_t CROSS_SAFETY_TIME_MS = 2000;   // Traversée tout droit jusqu'à la ligne suivante.
+constexpr uint16_t EXIT_SAFETY_TIME_MS = 2800;    // Trajet jusqu'à l'arête du carré ou jusqu'au L.
 }
 
 
@@ -204,7 +204,7 @@ void Course::enterParking() {
         navigator_.catchLine(savedPosition, Side::RIGHT);                   // Rattraper l'arête (à droite si aucun côté n'a été vu).
     }
     navigator_.followUntil(LinePosition::LOST, LinePosition::SLIGHT_RIGHT);
-    navigator_.driveFor(500, Direction::BACKWARD);                          // Reculer pour pivoter au milieu des 4 marqueurs jaunes (à calibrer).
+    navigator_.driveFor(700, Direction::BACKWARD);                          // Reculer pour pivoter au milieu des 4 marqueurs jaunes (à calibrer).
     navigator_.turnFor(Side::LEFT, 1100);                                   // Pivoter d'environ un quart de tour vers l'intérieur du carré (à calibrer).
     navigator_.driveUntil();
     navigator_.alignTo(LinePosition::CROSSING);

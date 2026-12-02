@@ -12,6 +12,7 @@ constexpr uint16_t LOOP_PERIOD_MS = 5;               // Période de lecture du s
 // Vitesses et arrêts (à calibrer).
 constexpr uint8_t STRAIGHT_SPEED_PERCENT = 65;   // Vitesse en ligne droite et en suivi de ligne.
 constexpr uint8_t PIVOT_SPEED_PERCENT = 50;      // Vitesse des pivots.
+constexpr uint8_t RIGHT_WHEEL_RATIO_PERCENT = 94;   // Vitesse de la roue droite par rapport à la gauche, pour rouler droit.
 constexpr uint16_t BRAKE_PULSE_MS = 170;         // Durée de l'impulsion inverse du freinage actif.
 constexpr uint16_t ACTION_PAUSE_MS = 500;        // Pause après chaque action, pour que le robot soit immobile.
 
@@ -302,7 +303,7 @@ void Navigator::stop() {
         bool isStraight = (lastMotion_ == Motion::FORWARD || lastMotion_ == Motion::BACKWARD);
         uint8_t brakeSpeedPercent = isStraight ? speedPercent_ : pivotSpeedPercent_;
         leftWheel_.setSpeed(brakeSpeedPercent);
-        rightWheel_.setSpeed(brakeSpeedPercent);
+        rightWheel_.setSpeed(brakeSpeedPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
         Delay::wait(BRAKE_PULSE_MS);
     }
     leftWheel_.stop();
@@ -320,7 +321,7 @@ void Navigator::drive(uint8_t leftPercent, uint8_t rightPercent, Direction direc
     leftWheel_.setDirection(direction);
     rightWheel_.setDirection(direction);
     leftWheel_.setSpeed(leftPercent);
-    rightWheel_.setSpeed(rightPercent);
+    rightWheel_.setSpeed(rightPercent * RIGHT_WHEEL_RATIO_PERCENT / 100);
     lastMotion_ = (direction == Direction::FORWARD) ? Motion::FORWARD : Motion::BACKWARD;
 }
 
