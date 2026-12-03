@@ -114,9 +114,13 @@ It's not a race, so speed doesn't give extra points, but the robot can't be unre
 
 ## 3. Demo
 
-*Video coming soon.*
+Our run at the final evaluation, from the start to the final parking. The long drives are sped up, and the sound comes in at the end.
 
-<!-- ![Demo](docs/demo.gif) -->
+<p align="center">
+  <a href="https://youtu.be/AYBDgxRuDYQ">
+    <img src="docs/images/demo-thumbnail.jpg" alt="Demo video thumbnail: the robot next to a pole on the table. Click to watch the full run on YouTube" width="850">
+  </a>
+</p>
 
 ## 4. Software architecture
 
